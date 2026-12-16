@@ -1314,13 +1314,26 @@
   });
 
   refInput.value = todayStr;
-  const settingsBtn = document.getElementById('settingsBtn');
-  const helpBackdrop = document.getElementById('helpBackdrop');
-  const helpCloseBtn = document.getElementById('helpCloseBtn');
-  settingsBtn.addEventListener('click', () => helpBackdrop.classList.add('open'));
-  helpCloseBtn.addEventListener('click', () => helpBackdrop.classList.remove('open'));
-  helpBackdrop.addEventListener('click', e => {
-    if (e.target === helpBackdrop) helpBackdrop.classList.remove('open');
+  const menuBtn = document.getElementById('menuBtn');
+  const sideDrawer = document.getElementById('sideDrawer');
+  const drawerBackdrop = document.getElementById('drawerBackdrop');
+  const drawerCloseBtn = document.getElementById('drawerCloseBtn');
+  function openDrawer() {
+    sideDrawer.classList.add('open');
+    drawerBackdrop.classList.add('open');
+  }
+  function closeDrawer() {
+    sideDrawer.classList.remove('open');
+    drawerBackdrop.classList.remove('open');
+  }
+  menuBtn.addEventListener('click', openDrawer);
+  drawerCloseBtn.addEventListener('click', closeDrawer);
+  drawerBackdrop.addEventListener('click', closeDrawer);
+  sideDrawer.querySelectorAll('.drawer-trigger').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = document.getElementById(btn.dataset.panel);
+      if (p) p.classList.toggle('open');
+    });
   });
 
   const THEMES = [
