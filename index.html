@@ -682,6 +682,61 @@
     flex-shrink: 0;
     border: 1px solid rgba(0,0,0,0.12);
   }
+  .vault-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    margin-bottom: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .vault-row.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .vault-del {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 2px 5px;
+  }
+  .vault-add {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .vault-add input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-family: inherit;
+    font-size: 12.5px;
+  }
+  .vault-add button {
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
 </style>
 </head>
 <body>
@@ -780,6 +835,20 @@
   <div class="drawer-head">
     <h2>🎂 나이 캘린더</h2>
     <button type="button" class="close-btn" id="drawerCloseBtn">닫기</button>
+  </div>
+
+  <div class="drawer-item">
+    <button type="button" class="drawer-trigger" data-panel="panelVault">
+      <span>📂 목록 보관함</span>
+      <span style="color:var(--text-muted);font-size:12px;">▾</span>
+    </button>
+    <div class="drawer-panel open" id="panelVault">
+      <div id="vaultList"></div>
+      <div class="vault-add">
+        <input type="text" id="newVaultName" placeholder="새 목록 이름 (예: 친구)">
+        <button type="button" id="addVaultBtn">만들기</button>
+      </div>
+    </div>
   </div>
 
   <div class="drawer-item">
@@ -971,8 +1040,27 @@
     return { date: str, zodiac: '' };
   }
 
+  function saveCustomList(arr) {
+    const vid = getActiveVaultId();
+    if (vid !== 'default') localStorage.setItem('list_data:' + vid, JSON.stringify(arr));
+  }
   function getPeopleList() {
+    const vid = getActiveVaultId();
     const out = [];
+    if (vid !== 'default') {
+      try {
+        const arr = JSON.parse(localStorage.getItem('list_data:' + vid) || '[]');
+        if (Array.isArray(arr)) out.push(...arr);
+      } catch (e) {}
+      out.sort((a, b) => {
+        const aPin = !!a.pinned;
+        const bPin = !!b.pinned;
+        if (aPin && !bPin) return -1;
+        if (!aPin && bPin) return 1;
+        return (a.order ?? 0) - (b.order ?? 0);
+      });
+      return out;
+    }
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (k && k.startsWith('person:')) {
@@ -1208,7 +1296,7 @@
         del.addEventListener('click', e => {
           e.stopPropagation();
           if (delConfirmId === item.id) {
-            localStorage.removeItem(item.id);
+            if (getActiveVaultId() === 'default') localStorage.removeItem(item.id); else saveCustomList(getPeopleList().filter(x => x.id !== item.id));
             delConfirmId = null;
             render();
           } else {
@@ -1335,15 +1423,27 @@
       return;
     }
     const list = getPeopleList();
+    const vid = getActiveVaultId();
     if (editingId) {
       const existing = list.find(x => x.id === editingId);
       const order = existing && typeof existing.order === 'number' ? existing.order : (editingId === 'person:__me__' ? -1 : list.length);
-      localStorage.setItem(editingId, JSON.stringify({ name, birth: encoded, order, pinned: editingPinned }));
+      if (vid === 'default') {
+        localStorage.setItem(editingId, JSON.stringify({ name, birth: encoded, order, pinned: editingPinned }));
+      } else {
+        const updated = list.map(x => x.id === editingId ? { id: editingId, name, birth: encoded, order, pinned: editingPinned } : x);
+        saveCustomList(updated);
+      }
       editingId = null;
       saveName.value = '';
       toast.textContent = `'${name}' 수정했어요!`;
     } else {
-      localStorage.setItem('person:' + Date.now(), JSON.stringify({ name, birth: encoded, order: list.length }));
+      const newId = 'person:' + Date.now();
+      if (vid === 'default') {
+        localStorage.setItem(newId, JSON.stringify({ name, birth: encoded, order: list.length }));
+      } else {
+        list.push({ id: newId, name, birth: encoded, order: list.length });
+        saveCustomList(list);
+      }
       saveName.value = '';
       toast.textContent = `'${name}' 목록에 추가했어요!`;
     }
