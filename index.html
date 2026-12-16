@@ -1043,6 +1043,8 @@
 
 <script>
 (function() {
+  const _sp = document.getElementById('splashScreen');
+  if (_sp) setTimeout(() => _sp.classList.add('hide'), 800);
   const ZODIAC = ['원숭이띠','닭띠','개띠','돼지띠','쥐띠','소띠','호랑이띠','토끼띠','용띠','뱀띠','말띠','양띠'];
   const yInput = document.getElementById('yInput');
   const mInput = document.getElementById('mInput');
@@ -1256,7 +1258,86 @@
       const payload = { name: item.name, birth: item.birth, order: idx };
       localStorage.setItem(item.id, JSON.stringify(payload));
     });
+    const vaultListEl = document.getElementById('vaultList');
+  const newVaultName = document.getElementById('newVaultName');
+  const addVaultBtn = document.getElementById('addVaultBtn');
+  const listHeadTitle = document.querySelector('.list-head h2');
+
+  function getVaultMeta() {
+    try {
+      const arr = JSON.parse(localStorage.getItem('list_meta') || '[]');
+      if (Array.isArray(arr) && arr.length) return arr;
+    } catch (e) {}
+    return [{ id: 'default', name: '기본 목록' }];
+  }
+  function saveVaultMeta(meta) {
+    localStorage.setItem('list_meta', JSON.stringify(meta));
+  }
+  function getActiveVaultId() {
+    return localStorage.getItem('active_list_id') || 'default';
+  }
+  function renderVaults() {
+    const meta = getVaultMeta();
+    const curId = getActiveVaultId();
+    const curObj = meta.find(x => x.id === curId) || meta[0];
+    if (listHeadTitle) {
+      listHeadTitle.textContent = curObj.id === 'default' ? '저장된 생일 목록' : `저장된 생일 목록 · ${curObj.name}`;
+    }
+    vaultListEl.innerHTML = '';
+    meta.forEach(v => {
+      const row = document.createElement('div');
+      row.className = 'vault-row' + (v.id === curObj.id ? ' active' : '');
+      const label = document.createElement('span');
+      label.textContent = v.name;
+      row.appendChild(label);
+      if (v.id !== 'default') {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'vault-del';
+        del.textContent = '✕';
+        del.addEventListener('click', e => {
+          e.stopPropagation();
+          const next = getVaultMeta().filter(x => x.id !== v.id);
+          saveVaultMeta(next);
+          localStorage.removeItem('list_data:' + v.id);
+          if (getActiveVaultId() === v.id) localStorage.setItem('active_list_id', 'default');
+          editingId = null;
+          calcCard.classList.remove('open');
+          renderVaults();
+          render();
+        });
+        row.appendChild(del);
+      }
+      row.addEventListener('click', () => {
+        localStorage.setItem('active_list_id', v.id);
+        editingId = null;
+        calcCard.classList.remove('open');
+        renderVaults();
+        render();
+        closeDrawer();
+      });
+      vaultListEl.appendChild(row);
+    });
+  }
+  addVaultBtn.addEventListener('click', () => {
+    const name = newVaultName.value.trim();
+    if (!name) return;
+    const meta = getVaultMeta();
+    const id = 'v_' + Date.now();
+    meta.push({ id, name });
+    saveVaultMeta(meta);
+    localStorage.setItem('list_data:' + id, '[]');
+    localStorage.setItem('active_list_id', id);
+    newVaultName.value = '';
+    editingId = null;
+    calcCard.classList.remove('open');
+    renderVaults();
     render();
+    closeDrawer();
+  });
+  renderVaults();
+
+  render();
   }
 
   function esc(s) {
@@ -1776,8 +1857,6 @@
   syncPresetActive();
 
   render();
-  const splashScreen = document.getElementById('splashScreen');
-  setTimeout(() => splashScreen.classList.add('hide'), 850);
 
   const lockScreen = document.getElementById('lockScreen');
   const lockMsg = document.getElementById('lockMsg');
