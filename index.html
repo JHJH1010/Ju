@@ -835,6 +835,17 @@
     color: var(--text-muted);
     font-weight: 600;
   }
+  .toast:not(:empty) {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 12.5px;
+    text-align: center;
+  }
 </style>
 </head>
 <body>
@@ -917,7 +928,7 @@
 
     <div class="ymd-grid">
       <div class="ymd-field">
-        <label for="yInput">출생연도 (선택)</label>
+        <label for="yInput">출생연도 (필수)</label>
         <input type="tel" id="yInput" maxlength="4" placeholder="연도" inputmode="numeric">
       </div>
       <div class="ymd-field">
@@ -1323,7 +1334,15 @@
     const name = saveName.value.trim();
     const p = parsePartial(yInput.value.trim(), mInput.value.trim(), dInput.value.trim());
     const encoded = !p.error ? encodeBirth(p) : null;
-    if (!name || !encoded) return;
+    if (!name) {
+      toast.textContent = '⚠️ 이름을 입력해 주세요.';
+      return;
+    }
+    if (p.y === null || !encoded) {
+      toast.textContent = p.error || '⚠️ 출생연도(4자리)를 필수로 입력해 주세요.';
+      return;
+    }
+    toast.textContent = '';
     const list = getPeopleList();
     const existing = list.find(x => x.id === editingId);
     const order = existing && typeof existing.order === 'number' ? existing.order : (editingId === 'person:__me__' ? -1 : list.length);
@@ -1605,10 +1624,17 @@
     const name = saveName.value.trim();
     const p = parsePartial(yInput.value.trim(), mInput.value.trim(), dInput.value.trim());
     const encoded = !p.error ? encodeBirth(p) : null;
-    if (!name || !encoded) {
-      toast.textContent = !name ? '이름을 적어주세요.' : (p.error || '출생연도나 월·일을 입력해 주세요.');
+    if (!name) {
+      toast.textContent = '⚠️ 이름을 입력해 주세요.';
+      saveName.focus();
       return;
     }
+    if (p.y === null || !encoded) {
+      toast.textContent = p.error || '⚠️ 출생연도(4자리)를 필수로 입력해 주세요.';
+      yInput.focus();
+      return;
+    }
+    toast.textContent = '';
     const list = getPeopleList();
     const vid = getActiveVaultId();
     if (editingId) {
