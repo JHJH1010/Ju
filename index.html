@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>나이 캘린더</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#D94B38">
+<meta name="theme-color" content="#D96B5A">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
@@ -679,7 +679,7 @@
     <div class="list-head">
       <span>저장된 생일 목록</span>
       <div class="list-head-right">
-        <span id="countTxt">0명</span>
+        <span id="countTxt">1명</span>
         <button type="button" class="order-btn" id="reorderBtn">순서</button>
         <button type="button" class="order-btn" id="deleteModeBtn">삭제</button>
       </div>
@@ -703,15 +703,15 @@
     <div class="ymd-grid">
       <div class="ymd-field">
         <label for="yInput">출생연도 (선택)</label>
-        <input type="tel" id="yInput" maxlength="4" placeholder="YYYY" inputmode="numeric">
+        <input type="tel" id="yInput" maxlength="4" placeholder="연도" inputmode="numeric">
       </div>
       <div class="ymd-field">
         <label for="mInput">월 (선택)</label>
-        <input type="tel" id="mInput" maxlength="2" placeholder="MM" inputmode="numeric">
+        <input type="tel" id="mInput" maxlength="2" placeholder="월" inputmode="numeric">
       </div>
       <div class="ymd-field">
         <label for="dInput">일 (선택)</label>
-        <input type="tel" id="dInput" maxlength="2" placeholder="DD" inputmode="numeric">
+        <input type="tel" id="dInput" maxlength="2" placeholder="일" inputmode="numeric">
       </div>
     </div>
     <div class="hint-line">
@@ -989,7 +989,8 @@
   function movePerson(index, delta) {
     const list = getPeopleList();
     const target = index + delta;
-    if (index < 0 || target < 0 || index >= list.length || target >= list.length) return;
+    if (index < 0 || target < 0 || target >= list.length) return;
+    if (list[index].pinned !== list[target].pinned) return;
     const tmp = list[index];
     list[index] = list[target];
     list[target] = tmp;
@@ -1028,7 +1029,7 @@
     const onMove = ev => {
       const y = ev.clientY;
       const rows = Array.from(peopleList.querySelectorAll('.p-row'));
-      for (let i = 0; i < rows.length; i++) {
+      for (let i = 1; i < rows.length; i++) {
         const target = rows[i];
         if (target === row) continue;
         const rect = target.getBoundingClientRect();
@@ -1142,7 +1143,7 @@
       row.innerHTML = `
         <div class="p-left">
           <div class="p-name-line">
-            <span class="p-name">${(item.pinned !== undefined ? item.pinned : (typeof DEFAULT_BIRTH !== 'undefined' && (item.id === 'person:__me__' || item.birth === DEFAULT_BIRTH))) ? '📌 ' : ''}${esc(item.name)}</span>
+            <span class="p-name">${(item.pinned !== undefined ? item.pinned : (false)) ? '📌 ' : ''}${esc(item.name)}</span>
           </div>
           <div class="p-date">${bp.date}</div>
           ${bp.zodiac ? `<div class="p-zodiac">${bp.zodiac}</div>` : ''}
@@ -1161,7 +1162,7 @@
         handle.setAttribute('aria-label', '드래그해서 순서 변경');
         handle.addEventListener('pointerdown', e => startDrag(e, row, idx));
         row.querySelector('.p-right').appendChild(handle);
-      } else if (deleteMode) {
+      } else if (deleteMode && !item.builtInDefault && item.id !== 'person:__me__') {
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'btn btn-del';
@@ -1191,7 +1192,7 @@
           return;
         }
         editingId = item.id;
-        editingPinned = item.pinned !== undefined ? !!item.pinned : (typeof DEFAULT_BIRTH !== 'undefined' && (item.id === 'person:__me__' || item.birth === DEFAULT_BIRTH));
+        editingPinned = item.pinned !== undefined ? !!item.pinned : (false);
         saveName.value = item.name;
         yInput.value = pb.y ? String(pb.y) : '';
         mInput.value = pb.m ? String(pb.m) : '';
@@ -1228,7 +1229,8 @@
 
   reorderBtn.addEventListener('click', () => {
     reorderMode = !reorderMode;
-    if (reorderMode) {
+    const isPinned = !!item.pinned;
+      if (reorderMode && !isPinned) {
       deleteMode = false;
       sortMode = 'custom';
       localStorage.setItem('sort_mode', 'custom');
@@ -1297,7 +1299,7 @@
     const list = getPeopleList();
     if (editingId) {
       const existing = list.find(x => x.id === editingId);
-      const order = existing && typeof existing.order === 'number' ? existing.order : list.length;
+      const order = existing && typeof existing.order === 'number' ? existing.order : (editingId === 'person:__me__' ? -1 : list.length);
       localStorage.setItem(editingId, JSON.stringify({ name, birth: encoded, order, pinned: editingPinned }));
       editingId = null;
       saveName.value = '';
@@ -1312,9 +1314,106 @@
   });
 
   refInput.value = todayStr;
-  render();
+  const settingsBtn = document.getElementById('settingsBtn');
+  const helpBackdrop = document.getElementById('helpBackdrop');
+  const helpCloseBtn = document.getElementById('helpCloseBtn');
+  settingsBtn.addEventListener('click', () => helpBackdrop.classList.add('open'));
+  helpCloseBtn.addEventListener('click', () => helpBackdrop.classList.remove('open'));
+  helpBackdrop.addEventListener('click', e => {
+    if (e.target === helpBackdrop) helpBackdrop.classList.remove('open');
+  });
 
-  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+  const THEMES = [
+    { id: 'ivory', bg: '#FAF7F2', surface: '#FFFFFF', sub: '#F2ECE1', border: '#E5DDD0', text: '#1F1D1A', muted: '#756E64' },
+    { id: 'white', bg: '#F5F7FA', surface: '#FFFFFF', sub: '#EAEFF5', border: '#DCE3EC', text: '#1A1D21', muted: '#697380' },
+    { id: 'sage',  bg: '#F1F6F3', surface: '#FFFFFF', sub: '#E4ECE7', border: '#D4E0D8', text: '#1B241E', muted: '#647369' },
+    { id: 'peach', bg: '#FDF2EE', surface: '#FFFFFF', sub: '#F8E5DE', border: '#EED7CE', text: '#261B18', muted: '#7E6862' },
+    { id: 'lav',   bg: '#F4F2FA', surface: '#FFFFFF', sub: '#E8E4F3', border: '#DBD5EA', text: '#1E1B26', muted: '#6D677B' },
+    { id: 'dark',  bg: '#161513', surface: '#211F1C', sub: '#2B2824', border: '#38332D', text: '#F4EFE6', muted: '#A69E92' }
+  ];
+  const themeSwatches = document.getElementById('themeSwatches');
+  let curTheme = localStorage.getItem('bg_theme') || '';
+
+  function applyTheme(id) {
+    const t = THEMES.find(x => x.id === id);
+    const root = document.documentElement;
+    if (t) {
+      root.style.setProperty('--bg', t.bg);
+      root.style.setProperty('--surface', t.surface);
+      root.style.setProperty('--surface-sub', t.sub);
+      root.style.setProperty('--border', t.border);
+      root.style.setProperty('--text', t.text);
+      root.style.setProperty('--text-muted', t.muted);
+    }
+    themeSwatches.querySelectorAll('.swatch').forEach(el => {
+      el.classList.toggle('active', el.dataset.theme === (id || 'ivory'));
+    });
+  }
+
+  THEMES.forEach(t => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.dataset.theme = t.id;
+    b.style.background = t.bg;
+    b.setAttribute('aria-label', t.id);
+    b.addEventListener('click', () => {
+      curTheme = t.id;
+      localStorage.setItem('bg_theme', t.id);
+      applyTheme(t.id);
+    });
+    themeSwatches.appendChild(b);
+  });
+  if (curTheme) applyTheme(curTheme);
+  else applyTheme('');
+
+  const ACCENTS = [
+    { id: 'coral',      accent: '#D96B5A', soft: '#FBECE9' },
+    { id: 'rose',       accent: '#C97A8E', soft: '#F9EDF0' },
+    { id: 'terracotta', accent: '#C27D56', soft: '#F8EFE9' },
+    { id: 'amber',      accent: '#C48B45', soft: '#FAF1E4' },
+    { id: 'sage',       accent: '#5C8D73', soft: '#EAF3EE' },
+    { id: 'teal',       accent: '#4E8A8B', soft: '#E8F3F3' },
+    { id: 'slate',      accent: '#5C7CA6', soft: '#ECF1F8' },
+    { id: 'periwinkle', accent: '#7B7DB8', soft: '#EFEFFA' },
+    { id: 'plum',       accent: '#98759C', soft: '#F4EEF5' },
+    { id: 'charcoal',   accent: '#5A5854', soft: '#EEEDEB' }
+  ];
+  const accentSwatches = document.getElementById('accentSwatches');
+  let curAccent = localStorage.getItem('accent_theme') || 'coral';
+
+  function applyAccent(id) {
+    const a = ACCENTS.find(x => x.id === id) || ACCENTS[0];
+    const root = document.documentElement;
+    root.style.setProperty('--accent', a.accent);
+    root.style.setProperty('--accent-soft', a.soft);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', a.accent);
+    accentSwatches.querySelectorAll('.swatch').forEach(el => {
+      el.classList.toggle('active', el.dataset.accent === a.id);
+    });
+  }
+
+  ACCENTS.forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.dataset.accent = a.id;
+    b.style.background = a.accent;
+    b.setAttribute('aria-label', a.id);
+    b.addEventListener('click', () => {
+      curAccent = a.id;
+      localStorage.setItem('accent_theme', a.id);
+      applyAccent(a.id);
+    });
+    accentSwatches.appendChild(b);
+  });
+  applyAccent(curAccent);
+
+  render();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 })();
 </script>
 </body>
