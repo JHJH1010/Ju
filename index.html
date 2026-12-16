@@ -1632,17 +1632,22 @@
         vaults: Array.isArray(prev.vaults) ? prev.vaults : []
       }));
     } catch (_) {}
-        render();
+    toast.textContent = '';
+  }
+
+  pinToggleBtn.addEventListener('click', () => {
+    if (!editingId) return;
+    editingPinned = !editingPinned;
+    pinToggleBtn.classList.toggle('active', editingPinned);
+    pinToggleBtn.textContent = editingPinned ? '📌 고정됨' : '📌 상단 고정';
+    autoSaveEditing();
+    render();
   });
 
   deleteModeBtn.addEventListener('click', () => {
     if (deleteMode) {
       if (pendingDeletes.size > 0) {
-        if (getActiveVaultId() === 'default') {
-          pendingDeletes.forEach(id => localStorage.removeItem(id));
-        } else {
-          saveCustomList(getPeopleList().filter(x => !pendingDeletes.has(x.id)));
-        }
+        pendingDeletes.forEach(id => localStorage.removeItem(id));
         pendingDeletes.clear();
       }
       deleteMode = false;
