@@ -232,6 +232,13 @@
     margin-left: 5px;
     vertical-align: middle;
   }
+  .p-vaults {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .p-vaults .v-tag { margin-left: 0; }
   .p-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
   .p-dday {
     font-family: 'Pretendard', sans-serif;
@@ -1456,7 +1463,8 @@
                 id: k,
                 ...v,
                 vaults: vs,
-                _vaultName: vs.map(id => vMap[id]).join(' · ')
+                _vaultName: vs.map(id => vMap[id]).join(' · '),
+                _vaultNames: vs.map(id => vMap[id])
               });
             }
           }
@@ -1532,7 +1540,7 @@
       const id = r.dataset.id;
       const item = byId.get(id);
       if (item) {
-        localStorage.setItem(id, JSON.stringify({ name: item.name, birth: item.birth, order: idx, pinned: item.pinned }));
+        localStorage.setItem(id, JSON.stringify({ name: item.name, birth: item.birth, order: idx, pinned: item.pinned, vaults: Array.isArray(item.vaults) ? item.vaults : [] }));
       }
     });
   }
@@ -1626,6 +1634,8 @@
     pinToggleBtn.classList.toggle('active', editingPinned);
     pinToggleBtn.textContent = editingPinned ? '📌 고정됨' : '📌 상단 고정';
     saveBtn.style.display = editingId ? 'none' : 'inline-block';
+    const clearBtn = document.getElementById('clearInputsBtn');
+    if (clearBtn) clearBtn.style.display = editingId ? 'none' : '';
     reorderBtn.classList.toggle('active', reorderMode);
     reorderBtn.textContent = reorderMode ? '완료' : '순서';
     deleteModeBtn.classList.toggle('active', deleteMode);
@@ -1643,6 +1653,7 @@
     const mVal = mInput.value.replace(/\D/g, '');
     const dVal = dInput.value.replace(/\D/g, '');
     const p = parsePartial(yVal, mVal, dVal);
+    document.getElementById('manSub').textContent = '법적 나이';
 
     if (p.error) {
       document.getElementById('manAge').textContent = '-';
@@ -1715,6 +1726,8 @@
       }
 
       const bp = formatBirthParts(item.birth, r);
+      const showVaultTags = getActiveVaultId() === 'default' && Array.isArray(item._vaultNames) && item._vaultNames.length > 0;
+      const vaultTagHtml = showVaultTags ? `<div class="p-vaults">${item._vaultNames.map(n => `<span class="v-tag">${esc(n)}</span>`).join('')}</div>` : '';
       row.innerHTML = `
         <div class="p-left">
           <div class="p-name-line">
@@ -1722,6 +1735,7 @@
           </div>
           <div class="p-date">${bp.date}</div>
           ${bp.zodiac ? `<div class="p-zodiac">${bp.zodiac}</div>` : ''}
+          ${vaultTagHtml}
         </div>
         ${ddayStr ? `<span class="p-dday">${ddayStr}</span>` : '<span></span>'}
         <div class="p-right">
@@ -1903,7 +1917,7 @@
       const existing = list.find(x => x.id === editingId);
       const order = existing && typeof existing.order === 'number' ? existing.order : (editingId === 'person:__me__' ? -1 : list.length);
       if (vid === 'default') {
-        localStorage.setItem(editingId, JSON.stringify({ name, birth: encoded, order, pinned: editingPinned }));
+        localStorage.setItem(editingId, JSON.stringify({ name, birth: encoded, order, pinned: editingPinned, vaults: Array.isArray(existing && existing.vaults) ? existing.vaults : [] }));
       } else {
         const updated = list.map(x => x.id === editingId ? { id: editingId, name, birth: encoded, order, pinned: editingPinned } : x);
         saveCustomList(updated);
@@ -1914,17 +1928,35 @@
       toast.textContent = `'${name}' 수정했어요!`;
     } else {
       const newId = 'person:' + Date.now();
-      if (vid === 'default') {
-        localStorage.setItem(newId, JSON.stringify({ name, birth: encoded, order: list.length }));
-      } else {
-        list.push({ id: newId, name, birth: encoded, order: list.length });
-        saveCustomList(list);
-      }
+      const chipVaults = Array.isArray(pendingNewVaults) ? pendingNewVaults : [];
+      const targetVaults = Array.from(new Set([...(vid !== 'default' ? [vid] : []), ...chipVaults]));
+      localStorage.setItem(newId, JSON.stringify({ name, birth: encoded, order: list.length, vaults: targetVaults }));
       saveName.value = '';
+      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
       toast.textContent = `'${name}' 목록에 추가했어요!`;
     }
     setTimeout(() => { toast.textContent = ''; }, 2000);
     render();
+  });
+
+  // 연·월·일을 고칠 때 바로 계산되고, 수정 중이면 즉시 저장된다
+  function onBirthFieldInput(el) {
+    if (el) el.value = el.value.replace(/\D/g, '');
+    if (editingId) autoSaveEditing();
+    render();
+  }
+  [yInput, mInput, dInput].forEach(el => el.addEventListener('input', () => onBirthFieldInput(el)));
+
+  // 지우기: 새 계산기 입력값 비우기 (수정 중에는 숨김)
+  document.getElementById('clearInputsBtn').addEventListener('click', () => {
+    if (editingId) return;
+    yInput.value = '';
+    mInput.value = '';
+    dInput.value = '';
+    toast.textContent = '';
+    if (typeof vaultMoveToast !== 'undefined' && vaultMoveToast) vaultMoveToast.classList.remove('show');
+    render();
+    yInput.focus();
   });
 
   const refY = document.getElementById('refY');
@@ -2106,7 +2138,7 @@
   const vaultListEl = document.getElementById('vaultList');
   const newVaultName = document.getElementById('newVaultName');
   const addVaultBtn = document.getElementById('addVaultBtn');
-  const listHeadTitle = document.querySelector('.list-head h2');
+  const listHeadTitle = document.querySelector('.list-head > span');
 
   function getVaultMeta() {
     try {
@@ -2146,6 +2178,17 @@
           const next = getVaultMeta().filter(x => x.id !== v.id);
           saveVaultMeta(next);
           localStorage.removeItem('list_data:' + v.id);
+          // 사람별 보관함 목록에서도 지운 보관함 id를 정리
+          try {
+            for (let i = 0; i < localStorage.length; i++) {
+              const pk = localStorage.key(i);
+              if (!pk || !pk.startsWith('person:')) continue;
+              const raw = JSON.parse(localStorage.getItem(pk) || '{}');
+              if (!raw || !Array.isArray(raw.vaults)) continue;
+              const nv = raw.vaults.filter(x => x !== v.id);
+              if (nv.length !== raw.vaults.length) localStorage.setItem(pk, JSON.stringify({ ...raw, vaults: nv }));
+            }
+          } catch (_) {}
           if (getActiveVaultId() === v.id) localStorage.setItem('active_list_id', 'default');
           editingId = null;
       if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
@@ -2247,14 +2290,14 @@
   solarBtn.addEventListener('click', () => {
     isLunarMode = false;
     syncLunarButtons();
-    if (editingId) { autoSaveEditing(); render(); }
-    else renderCalc();
+    if (editingId) { autoSaveEditing(); }
+    render();
   });
   lunarBtn.addEventListener('click', () => {
     isLunarMode = true;
     syncLunarButtons();
-    if (editingId) { autoSaveEditing(); render(); }
-    else renderCalc();
+    if (editingId) { autoSaveEditing(); }
+    render();
   });
 
   const searchInput = document.getElementById('searchInput');
