@@ -1,6 +1,6 @@
 {
-  "name": "나이 캘린더",
-  "short_name": "나이 캘린더",
+  "name": "오늘 몇 살",
+  "short_name": "오늘 몇 살",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
