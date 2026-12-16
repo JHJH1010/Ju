@@ -1,4 +1,4 @@
-const CACHE_NAME = 'age-calendar-v1';
+const CACHE_NAME = 'age-calendar-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
