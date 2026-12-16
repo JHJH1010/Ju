@@ -181,7 +181,7 @@
     cursor: pointer;
   }
   .p-row.active {
-    border-color: var(--accent);
+    border-color: var(--accent-ink, var(--accent));
     background: var(--accent-soft);
   }
   .p-left { min-width: 0; flex: 1; }
@@ -209,8 +209,8 @@
   }
   .vault-chip.active {
     background: var(--accent-soft);
-    color: var(--accent);
-    border-color: var(--accent);
+    color: var(--accent-ink, var(--accent));
+    border-color: var(--accent-ink, var(--accent));
   }
   .vault-move-toast {
     font-size: 11.5px;
@@ -225,7 +225,7 @@
     display: inline-block;
     font-size: 10.5px;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
     background: var(--accent-soft);
     padding: 1px 6px;
     border-radius: 999px;
@@ -344,7 +344,7 @@
   }
   .p-row.dragging {
     opacity: 0.92;
-    border-color: var(--accent);
+    border-color: var(--accent-ink, var(--accent));
     background: var(--accent-soft);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
     position: relative;
@@ -354,7 +354,7 @@
   .calc-card {
     display: none;
     background: var(--surface);
-    border: 1.5px solid var(--accent);
+    border: 1.5px solid var(--accent-ink, var(--accent));
     border-radius: 16px;
     padding: 14px;
     margin-bottom: 12px;
@@ -407,7 +407,7 @@
     font-family: 'JetBrains Mono', 'Pretendard', monospace;
     text-align: center;
   }
-  input:focus { border-color: var(--accent); }
+  input:focus { border-color: var(--accent-ink, var(--accent)); }
   .hint-line {
     font-size: 11.5px;
     color: var(--text-muted);
@@ -450,9 +450,9 @@
   .age-box.yr  { background: var(--teal-soft); }
 
   .age-label { font-size: 12px; font-weight: 700; }
-  .man .age-label { color: var(--accent); }
-  .kor .age-label { color: var(--amber); }
-  .yr  .age-label { color: var(--teal); }
+  .man .age-label { color: var(--accent-ink, var(--accent)); }
+  .kor .age-label { color: var(--amber-ink, var(--amber)); }
+  .yr  .age-label { color: var(--teal-ink, var(--teal)); }
 
   .age-val {
     font-family: 'Jua', 'Pretendard', sans-serif;
@@ -574,8 +574,8 @@
   }
   .pin-btn.active {
     background: var(--accent-soft);
-    color: var(--accent);
-    border-color: var(--accent);
+    color: var(--accent-ink, var(--accent));
+    border-color: var(--accent-ink, var(--accent));
   }
   .calc-card.inline-edit {
     margin-top: 4px;
@@ -620,7 +620,7 @@
     padding: 0;
   }
   .swatch.active {
-    border-color: var(--accent);
+    border-color: var(--accent-ink, var(--accent));
     transform: scale(1.12);
   }
   .menu-btn {
@@ -722,9 +722,9 @@
     text-align: left;
   }
   .preset-chip.active {
-    border-color: var(--accent);
+    border-color: var(--accent-ink, var(--accent));
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
   }
   .preset-dot {
     width: 12px;
@@ -748,9 +748,9 @@
     font-weight: 700;
   }
   .vault-row.active {
-    border-color: var(--accent);
+    border-color: var(--accent-ink, var(--accent));
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-ink, var(--accent));
   }
   .vault-del {
     border: none;
@@ -852,12 +852,12 @@
     width: 14px;
     height: 14px;
     border-radius: 999px;
-    border: 2px solid var(--accent);
+    border: 2px solid var(--accent-ink, var(--accent));
     background: transparent;
     transition: background 0.15s ease;
   }
   .lock-dot.filled {
-    background: var(--accent);
+    background: var(--accent-ink, var(--accent));
   }
   .keypad {
     display: grid;
@@ -891,8 +891,8 @@
     padding: 8px 12px;
     border-radius: 10px;
     background: var(--accent-soft);
-    border: 1px solid var(--accent);
-    color: var(--accent);
+    border: 1px solid var(--accent-ink, var(--accent));
+    color: var(--accent-ink, var(--accent));
     font-weight: 700;
     font-size: 12.5px;
     text-align: center;
@@ -953,7 +953,7 @@
     padding: 9px 12px;
     border-radius: 12px;
     background: var(--accent-soft);
-    border: 1px solid var(--accent);
+    border: 1px solid var(--accent-ink, var(--accent));
     color: var(--text);
     font-size: 12.5px;
     font-weight: 600;
@@ -2053,30 +2053,55 @@
   const themeSwatches = document.getElementById('themeSwatches');
   let curTheme = localStorage.getItem('bg_theme') || '';
 
-  // 다크 테마에서는 강조색 글자가 배경과 대비가 낮아(특히 다크 모노) 읽기 어렵다.
-  // 어두운 배경 위 글자용 색(--accent-ink, --teal-ink)을 밝게 섞어 따로 만든다.
+  // 어두운 배경(다크 테마)에서는 강조색 글자가 배경과 대비가 낮아(특히 다크 모노) 읽기 어렵다.
+  // 배경 밝기를 보고 다크일 때는 글자용 색(--accent-ink 등)과 부드러운 배경(--accent-soft 등)을
+  // 어두운 배경에 맞게 바꿔 준다. 밝은 테마에서는 원래 색을 그대로 쓴다.
   function mixHex(hex, target, ratio) {
     const norm = h => { h = String(h).replace('#', '').trim(); return h.length === 3 ? h.split('').map(c => c + c).join('') : h; };
     const n = parseInt(norm(hex), 16) || 0;
     const t = parseInt(norm(target), 16) || 0;
     const mix = (a, b) => Math.round(a + (b - a) * ratio);
-    const r = mix((n >> 16) & 255, (t >> 16) & 255);
-    const g = mix((n >> 8) & 255, (t >> 8) & 255);
-    const b = mix(n & 255, t & 255);
-    return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+    return '#' + [mix((n >> 16) & 255, (t >> 16) & 255), mix((n >> 8) & 255, (t >> 8) & 255), mix(n & 255, t & 255)]
+      .map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  function hexRgba(hex, alpha) {
+    const h = String(hex).replace('#', '').trim();
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    const n = parseInt(full, 16) || 0;
+    return 'rgba(' + ((n >> 16) & 255) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ', ' + alpha + ')';
+  }
+  function bgIsDark() {
+    const bg = (getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#FAF7F2').replace('#', '');
+    const full = bg.length === 3 ? bg.split('').map(c => c + c).join('') : bg;
+    const n = parseInt(full, 16);
+    if (isNaN(n) || full.length !== 6) return false;
+    const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255) < 0.25;
   }
   function syncThemeInk() {
     const root = document.documentElement;
-    if (root.dataset.theme !== 'dark') {
+    const dark = bgIsDark();
+    if (dark) {
+      root.style.setProperty('--amber', '#E5A04D');
+      root.style.setProperty('--amber-soft', 'rgba(229, 160, 77, 0.15)');
+      root.style.setProperty('--teal', '#58B5A8');
+      root.style.setProperty('--teal-soft', 'rgba(88, 181, 168, 0.15)');
+      const cs = getComputedStyle(root);
+      const accent = cs.getPropertyValue('--accent').trim() || '#D96B5A';
+      const teal = cs.getPropertyValue('--teal').trim() || '#58B5A8';
+      const amber = cs.getPropertyValue('--amber').trim() || '#E5A04D';
+      root.style.setProperty('--accent-ink', mixHex(accent, '#FFFFFF', 0.62));
+      root.style.setProperty('--teal-ink', mixHex(teal, '#FFFFFF', 0.25));
+      root.style.setProperty('--amber-ink', mixHex(amber, '#FFFFFF', 0.15));
+    } else {
       root.style.removeProperty('--accent-ink');
       root.style.removeProperty('--teal-ink');
-      return;
+      root.style.removeProperty('--amber-ink');
+      root.style.setProperty('--amber', '#B86E18');
+      root.style.setProperty('--amber-soft', '#FBF1E3');
+      root.style.setProperty('--teal', '#24786D');
+      root.style.setProperty('--teal-soft', '#E8F4F2');
     }
-    const cs = getComputedStyle(root);
-    const accent = cs.getPropertyValue('--accent').trim() || '#D96B5A';
-    const teal = cs.getPropertyValue('--teal').trim() || '#24786D';
-    root.style.setProperty('--accent-ink', mixHex(accent, '#FFFFFF', 0.62));
-    root.style.setProperty('--teal-ink', mixHex(teal, '#FFFFFF', 0.45));
   }
 
   function applyTheme(id) {
@@ -2110,6 +2135,7 @@
       curTheme = t.id;
       localStorage.setItem('bg_theme', t.id);
       applyTheme(t.id);
+      applyAccent(curAccent);
       syncPresetActive();
     });
     themeSwatches.appendChild(b);
@@ -2138,7 +2164,7 @@
     const a = ACCENTS.find(x => x.id === id) || ACCENTS[0];
     const root = document.documentElement;
     root.style.setProperty('--accent', a.accent);
-    root.style.setProperty('--accent-soft', a.soft);
+    root.style.setProperty('--accent-soft', bgIsDark() ? hexRgba(a.accent, 0.18) : a.soft);
     syncThemeInk();
     accentSwatches.querySelectorAll('.swatch').forEach(el => {
       el.classList.toggle('active', el.dataset.accent === a.id);
