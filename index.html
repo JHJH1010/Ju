@@ -991,11 +991,11 @@
 
   <div class="drawer-item">
     <button type="button" class="drawer-trigger" data-panel="panelLock">
-      <span>잠금</span>
+      <span>앱 시작 잠금</span>
       <span style="color:var(--text-muted);font-size:12px;">▾</span>
     </button>
     <div class="drawer-panel" id="panelLock">
-      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;" id="lockStatusTxt">비밀번호 잠금이 꺼져 있어요.</div>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;" id="lockStatusTxt">앱을 켤 때 4자리 비밀번호로 잠글 수 있어요.</div>
       <div class="vault-add">
         <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="4자리 숫자 입력">
         <button type="button" id="pinSaveBtn">설정</button>
@@ -1877,11 +1877,11 @@
   function syncLockUI() {
     const saved = localStorage.getItem('app_pin') || '';
     if (saved) {
-      lockStatusTxt.textContent = '비밀번호 잠금이 켜져 있어요.';
+      lockStatusTxt.textContent = '앱 시작 잠금이 켜져 있어요. (켤 때마다 비밀번호 입력)';
       pinSaveBtn.textContent = '변경';
       pinOffBtn.style.display = 'block';
     } else {
-      lockStatusTxt.textContent = '비밀번호 잠금이 꺼져 있어요.';
+      lockStatusTxt.textContent = '앱을 켤 때 4자리 비밀번호로 잠글 수 있어요.';
       pinSaveBtn.textContent = '설정';
       pinOffBtn.style.display = 'none';
     }
