@@ -737,6 +737,14 @@
     cursor: pointer;
     white-space: nowrap;
   }
+  .p-row.pending-del {
+    opacity: 0.45;
+    background: var(--surface-sub);
+  }
+  .p-row.pending-del .p-name {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
 </style>
 </head>
 <body>
@@ -1102,7 +1110,7 @@
   }
 
   function movePerson(index, delta) {
-    const list = getPeopleList().filter(x => !pendingDeletes.has(x.id));
+    const list = getPeopleList();
     const target = index + delta;
     if (index < 0 || target < 0 || target >= list.length) return;
     if (list[index].pinned !== list[target].pinned) return;
@@ -1231,7 +1239,7 @@
     const curEncoded = !p.error ? encodeBirth(p) : null;
     const list = getPeopleList();
 
-    countTxt.textContent = `${list.length}명`;
+    countTxt.textContent = (deleteMode && pendingDeletes.size > 0) ? `${list.length}명 (${pendingDeletes.size}명 삭제 예정)` : `${list.length}명`;
     peopleList.innerHTML = '';
 
     list.forEach((item, idx) => {
@@ -1239,7 +1247,8 @@
       const pr = r ? calcPartial(pb, r) : null;
       const row = document.createElement('div');
       row.dataset.id = item.id;
-      row.className = 'p-row' + (!reorderMode && !deleteMode && calcCard.classList.contains('open') && editingId === item.id ? ' active' : '');
+      const isPendingDel = deleteMode && pendingDeletes.has(item.id);
+      row.className = 'p-row' + (isPendingDel ? ' pending-del' : '') + (!reorderMode && !deleteMode && calcCard.classList.contains('open') && editingId === item.id ? ' active' : '');
       const ddayStr = pr && pr.dday !== null ? (pr.dday === 0 ? '🎉 오늘' : `D-${pr.dday}`) : '';
 
       let rightHtml = '<span>-</span>';
@@ -1281,10 +1290,11 @@
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'btn btn-del';
-        del.textContent = '삭제';
+        del.textContent = isPendingDel ? '취소' : '삭제';
         del.addEventListener('click', e => {
           e.stopPropagation();
-          pendingDeletes.add(item.id);
+          if (pendingDeletes.has(item.id)) pendingDeletes.delete(item.id);
+          else pendingDeletes.add(item.id);
           render();
         });
         row.querySelector('.p-right').appendChild(del);
@@ -1341,6 +1351,10 @@
     reorderMode = !reorderMode;
     if (reorderMode) {
       deleteMode = false;
+      pendingDeletes.clear();
+      editingId = null;
+      saveName.value = '';
+      calcCard.classList.remove('open');
       sortMode = 'custom';
       localStorage.setItem('sort_mode', 'custom');
     }
@@ -1362,6 +1376,9 @@
       pendingDeletes.clear();
       deleteMode = true;
       reorderMode = false;
+      editingId = null;
+      saveName.value = '';
+      calcCard.classList.remove('open');
     }
     render();
   });
@@ -1370,6 +1387,7 @@
     btn.addEventListener('click', () => {
       reorderMode = false;
       deleteMode = false;
+      pendingDeletes.clear();
       const nextSort = btn.dataset.sort;
       if (nextSort === sortMode && nextSort !== 'custom') {
         sortDir = sortDir === 'asc' ? 'desc' : 'asc';
