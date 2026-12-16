@@ -1,4 +1,4 @@
-const CACHE_NAME = 'age-calendar-v2';
+const CACHE_NAME = 'age-calendar-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,22 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
 
+  const isHtml = request.mode === 'navigate' || request.url.endsWith('/') || request.url.endsWith('/index.html');
+  if (isHtml) {
+    event.respondWith(
+      fetch(request)
+        .then(response => {
+          if (response && response.ok && request.url.startsWith(self.location.origin)) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then(c => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(request).then(cached => {
       if (cached) return cached;
@@ -40,10 +56,7 @@ self.addEventListener('fetch', event => {
           }
           return response;
         })
-        .catch(() => {
-          if (request.mode === 'navigate') return caches.match('./index.html');
-          return new Response('', { status: 503, statusText: 'Offline' });
-        });
+        .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
     })
   );
 });
