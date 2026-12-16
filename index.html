@@ -1464,7 +1464,7 @@
                 ...v,
                 vaults: vs,
                 _vaultName: vs.map(id => vMap[id]).join(' · '),
-                _vaultNames: vs.map(id => vMap[id])
+                _vaultNames: metas.filter(m => vs.includes(m.id)).map(m => m.name)
               });
             }
           }
@@ -1806,6 +1806,19 @@
       }
     }
   }
+
+  reorderBtn.addEventListener('click', () => {
+    reorderMode = !reorderMode;
+    if (reorderMode) {
+      deleteMode = false;
+      pendingDeletes.clear();
+      editingId = null;
+      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
+      saveName.value = '';
+      calcCard.classList.remove('open');
+    }
+    render();
+  });
 
   deleteModeBtn.addEventListener('click', () => {
     if (deleteMode) {
