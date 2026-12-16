@@ -1451,96 +1451,7 @@
       const payload = { name: item.name, birth: item.birth, order: idx };
       localStorage.setItem(item.id, JSON.stringify(payload));
     });
-    const solarBtn = document.getElementById('solarBtn');
-  const lunarBtn = document.getElementById('lunarBtn');
-  function syncLunarButtons() {
-    solarBtn.classList.toggle('active', !isLunarMode);
-    lunarBtn.classList.toggle('active', isLunarMode);
-  }
-  solarBtn.addEventListener('click', () => {
-    isLunarMode = false;
-    syncLunarButtons();
-    if (editingId) { autoSaveEditing(); render(); }
-    else renderCalc();
-  });
-  lunarBtn.addEventListener('click', () => {
-    isLunarMode = true;
-    syncLunarButtons();
-    if (editingId) { autoSaveEditing(); render(); }
-    else renderCalc();
-  });
-
-  const searchInput = document.getElementById('searchInput');
-  const searchClearBtn = document.getElementById('searchClearBtn');
-  let searchQuery = '';
-  let bdayAlertDismissed = false;
-  const bdayAlertBanner = document.getElementById('bdayAlertBanner');
-  const bdayAlertText = document.getElementById('bdayAlertText');
-  document.getElementById('bdayAlertClose').addEventListener('click', () => {
-    bdayAlertDismissed = true;
-    bdayAlertBanner.classList.remove('open');
-  });
-  searchInput.addEventListener('input', () => {
-    searchQuery = searchInput.value.trim().toLowerCase();
-    searchClearBtn.style.display = searchQuery ? 'block' : 'none';
     render();
-  });
-  searchClearBtn.addEventListener('click', () => {
-    searchInput.value = '';
-    searchQuery = '';
-    searchClearBtn.style.display = 'none';
-    render();
-  });
-
-  const exportBackupBtn = document.getElementById('exportBackupBtn');
-  const importBackupBtn = document.getElementById('importBackupBtn');
-  const importBackupFile = document.getElementById('importBackupFile');
-  const backupMsg = document.getElementById('backupMsg');
-  exportBackupBtn.addEventListener('click', () => {
-    const dump = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && (k.startsWith('person:') || k.startsWith('list_') || k === 'active_list_id' || k === 'bg_theme' || k === 'accent_theme')) {
-        dump[k] = localStorage.getItem(k);
-      }
-    }
-    const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `오늘의나이-백업-${todayStr}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    backupMsg.textContent = '백업 파일을 저장했어요!';
-  });
-  importBackupBtn.addEventListener('click', () => importBackupFile.click());
-  importBackupFile.addEventListener('change', e => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(String(reader.result || '{}'));
-        if (!data || typeof data !== 'object') throw new Error('invalid');
-        for (const [k, v] of Object.entries(data)) {
-          if (typeof v === 'string' && (k.startsWith('person:') || k.startsWith('list_') || k === 'active_list_id' || k === 'bg_theme' || k === 'accent_theme')) {
-            localStorage.setItem(k, v);
-          }
-        }
-        renderVaults();
-        render();
-        backupMsg.textContent = '백업 복원 완료!';
-      } catch (_) {
-        backupMsg.textContent = '올바른 백업 파일이 아니에요.';
-      }
-      importBackupFile.value = '';
-    };
-    reader.readAsText(file);
-  });
-
-  render();
   }
 
   function esc(s) {
@@ -2157,7 +2068,96 @@
           if (getActiveVaultId() === v.id) localStorage.setItem('active_list_id', 'default');
           editingId = null;
           calcCard.classList.remove('open');
-          renderVaults();
+          const solarBtn = document.getElementById('solarBtn');
+  const lunarBtn = document.getElementById('lunarBtn');
+  function syncLunarButtons() {
+    solarBtn.classList.toggle('active', !isLunarMode);
+    lunarBtn.classList.toggle('active', isLunarMode);
+  }
+  solarBtn.addEventListener('click', () => {
+    isLunarMode = false;
+    syncLunarButtons();
+    if (editingId) { autoSaveEditing(); render(); }
+    else renderCalc();
+  });
+  lunarBtn.addEventListener('click', () => {
+    isLunarMode = true;
+    syncLunarButtons();
+    if (editingId) { autoSaveEditing(); render(); }
+    else renderCalc();
+  });
+
+  const searchInput = document.getElementById('searchInput');
+  const searchClearBtn = document.getElementById('searchClearBtn');
+  let searchQuery = '';
+  let bdayAlertDismissed = false;
+  const bdayAlertBanner = document.getElementById('bdayAlertBanner');
+  const bdayAlertText = document.getElementById('bdayAlertText');
+  document.getElementById('bdayAlertClose').addEventListener('click', () => {
+    bdayAlertDismissed = true;
+    bdayAlertBanner.classList.remove('open');
+  });
+  searchInput.addEventListener('input', () => {
+    searchQuery = searchInput.value.trim().toLowerCase();
+    searchClearBtn.style.display = searchQuery ? 'block' : 'none';
+    render();
+  });
+  searchClearBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    searchQuery = '';
+    searchClearBtn.style.display = 'none';
+    render();
+  });
+
+  const exportBackupBtn = document.getElementById('exportBackupBtn');
+  const importBackupBtn = document.getElementById('importBackupBtn');
+  const importBackupFile = document.getElementById('importBackupFile');
+  const backupMsg = document.getElementById('backupMsg');
+  exportBackupBtn.addEventListener('click', () => {
+    const dump = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('person:') || k.startsWith('list_') || k === 'active_list_id' || k === 'bg_theme' || k === 'accent_theme')) {
+        dump[k] = localStorage.getItem(k);
+      }
+    }
+    const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `오늘의나이-백업-${todayStr}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    backupMsg.textContent = '백업 파일을 저장했어요!';
+  });
+  importBackupBtn.addEventListener('click', () => importBackupFile.click());
+  importBackupFile.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || '{}'));
+        if (!data || typeof data !== 'object') throw new Error('invalid');
+        for (const [k, v] of Object.entries(data)) {
+          if (typeof v === 'string' && (k.startsWith('person:') || k.startsWith('list_') || k === 'active_list_id' || k === 'bg_theme' || k === 'accent_theme')) {
+            localStorage.setItem(k, v);
+          }
+        }
+        renderVaults();
+        render();
+        backupMsg.textContent = '백업 복원 완료!';
+      } catch (_) {
+        backupMsg.textContent = '올바른 백업 파일이 아니에요.';
+      }
+      importBackupFile.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  renderVaults();
           render();
         });
         row.appendChild(del);
