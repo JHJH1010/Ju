@@ -1830,18 +1830,33 @@
     });
   });
 
-  calcToggleBtn.addEventListener('click', () => {
-    if (!calcCard.classList.contains('open')) { isLunarMode = false; syncLunarButtons(); }
-    if (editingId) {
-      editingId = null;
-      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
-      saveName.value = '';
-      calcCard.classList.add('open');
-    } else {
-      calcCard.classList.toggle('open');
-    }
-    if (calcCard.classList.contains('open')) yInput.focus();
+  // + 계산 · 추가: 수정 중이었거나 이전에 입력한 값이 남아 있어도 완전히 초기화된 새 계산기 화면을 연다
+  function resetCalcForNew() {
+    editingId = null;
+    editingPinned = false;
+    isLunarMode = false;
+    if (typeof syncLunarButtons === 'function') syncLunarButtons();
+    saveName.value = '';
+    yInput.value = '';
+    mInput.value = '';
+    dInput.value = '';
+    toast.textContent = '';
+    if (typeof vaultMoveToast !== 'undefined' && vaultMoveToast) vaultMoveToast.classList.remove('show');
+    if (typeof vaultToastTimer !== 'undefined' && vaultToastTimer) { clearTimeout(vaultToastTimer); vaultToastTimer = null; }
+    if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
     render();
+  }
+
+  calcToggleBtn.addEventListener('click', () => {
+    if (calcCard.classList.contains('open') && !editingId) {
+      calcCard.classList.remove('open');
+      render();
+      return;
+    }
+    resetCalcForNew();
+    calcCard.classList.add('open');
+    render();
+    yInput.focus();
   });
   let isComposingName = false;
   function syncEditedNameInPlace() {
