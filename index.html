@@ -1857,6 +1857,7 @@
   });
 
   calcToggleBtn.addEventListener('click', () => {
+    if (!calcCard.classList.contains('open')) { isLunarMode = false; syncLunarButtons(); }
     if (editingId) {
       editingId = null;
       saveName.value = '';
