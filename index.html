@@ -1427,20 +1427,7 @@
   }
 
   function movePerson(index, delta) {
-    const allList = getPeopleList();
-    if (!bdayAlertDismissed) {
-      const soon = allList
-        .map(it => ({ name: it.name, dday: calcPartial(decodeBirth(it.birth), r).dday }))
-        .filter(x => x.dday !== null && x.dday <= 7)
-        .sort((a, b) => a.dday - b.dday);
-      if (soon.length) {
-        bdayAlertText.textContent = soon.map(x => x.dday === 0 ? `🎂 오늘 생일: ${x.name}` : `🔔 ${x.name} (D-${x.dday})`).join(' · ');
-        bdayAlertBanner.classList.add('open');
-      } else {
-        bdayAlertBanner.classList.remove('open');
-      }
-    }
-    const list = searchQuery ? allList.filter(it => it.name.toLowerCase().includes(searchQuery)) : allList;
+    const list = getPeopleList();
     const target = index + delta;
     if (index < 0 || target < 0 || target >= list.length) return;
     if (list[index].pinned !== list[target].pinned) return;
@@ -1596,8 +1583,20 @@
     }
 
     const curEncoded = !p.error ? encodeBirth(p) : null;
-    const list = getPeopleList();
-
+    const allList = getPeopleList();
+    if (!bdayAlertDismissed) {
+      const soon = allList
+        .map(it => ({ name: it.name, dday: calcPartial(decodeBirth(it.birth), r).dday }))
+        .filter(x => x.dday !== null && x.dday <= 7)
+        .sort((a, b) => a.dday - b.dday);
+      if (soon.length) {
+        bdayAlertText.textContent = soon.map(x => x.dday === 0 ? `🎂 오늘 생일: ${x.name}` : `🔔 ${x.name} (D-${x.dday})`).join(' · ');
+        bdayAlertBanner.classList.add('open');
+      } else {
+        bdayAlertBanner.classList.remove('open');
+      }
+    }
+    const list = searchQuery ? allList.filter(it => it.name.toLowerCase().includes(searchQuery)) : allList;
     countTxt.textContent = (deleteMode && pendingDeletes.size > 0) ? `${list.length}명 (${pendingDeletes.size}명 삭제 예정)` : `${list.length}명`;
     peopleList.innerHTML = '';
 
