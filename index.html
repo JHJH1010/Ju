@@ -235,7 +235,7 @@
   }
   .age-line {
     display: grid;
-    grid-template-columns: 50px 34px;
+    grid-template-columns: 46px minmax(36px, auto);
     align-items: baseline;
     gap: 2px;
     font-size: 13.5px;
@@ -248,6 +248,7 @@
   }
   .age-line .v {
     text-align: right;
+    white-space: nowrap;
     color: var(--text);
     font-weight: 700;
   }
@@ -1007,7 +1008,7 @@
 
   <div class="drawer-item">
     <button type="button" class="drawer-trigger" data-panel="panelLock">
-      <span>앱 시작 잠금</span>
+      <span>앱 잠금</span>
       <span style="color:var(--text-muted);font-size:12px;">▾</span>
     </button>
     <div class="drawer-panel" id="panelLock">
@@ -1908,7 +1909,7 @@
   function syncLockUI() {
     const saved = localStorage.getItem('app_pin') || '';
     if (saved) {
-      lockStatusTxt.textContent = '앱 시작 잠금이 켜져 있어요. (켤 때마다 비밀번호 입력)';
+      lockStatusTxt.textContent = '앱 잠금이 켜져 있어요. (켤 때마다 비밀번호 입력)';
       pinSaveBtn.textContent = '변경';
       pinOffBtn.style.display = 'block';
     } else {
