@@ -1720,6 +1720,8 @@
         yInput.value = pb.y ? String(pb.y) : '';
         mInput.value = pb.m ? String(pb.m) : '';
         dInput.value = pb.d ? String(pb.d) : '';
+        isLunarMode = !!pb.lunar;
+        if (typeof syncLunarButtons === 'function') syncLunarButtons();
         calcCard.classList.add('open');
         render();
       });
