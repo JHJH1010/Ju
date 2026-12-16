@@ -1464,35 +1464,6 @@
       }
     }
     out.sort((a, b) => {
-        const aPin = !!a.pinned;
-        const bPin = !!b.pinned;
-        if (aPin && !bPin) return -1;
-        if (!aPin && bPin) return 1;
-        return (a.order ?? 0) - (b.order ?? 0);
-      });
-      return out;
-    }
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('person:')) {
-        try {
-          const v = JSON.parse(localStorage.getItem(k));
-          if (v && v.name && v.birth) out.push({ id: k, ...v, _vaultId: 'default', _vaultName: '' });
-        } catch (_) {}
-      }
-    }
-    getVaultMeta().forEach(vm => {
-      if (vm.id === 'default') return;
-      try {
-        const arr = JSON.parse(localStorage.getItem('list_data:' + vm.id) || '[]');
-        if (Array.isArray(arr)) {
-          arr.forEach(x => {
-            if (x && x.name && x.birth) out.push({ ...x, _vaultId: vm.id, _vaultName: vm.name });
-          });
-        }
-      } catch (_) {}
-    });
-    out.sort((a, b) => {
       const aPin = !!a.pinned;
       const bPin = !!b.pinned;
       if (aPin && !bPin) return -1;
