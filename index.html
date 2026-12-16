@@ -507,6 +507,23 @@
     color: var(--accent);
     margin-bottom: 1px;
   }
+  .pin-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    margin-right: 6px;
+  }
+  .pin-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
 </style>
 </head>
 <body>
@@ -550,7 +567,7 @@
   <section class="calc-card" id="calcCard">
     <div class="calc-head">
       <span class="calc-title" id="calcTitle">🧮 나이 계산기</span>
-      <button type="button" class="close-btn" id="calcCloseBtn">닫기</button>
+      <div><button type="button" class="pin-btn" id="pinToggleBtn" style="display:none;">📌 상단 고정</button><button type="button" class="close-btn" id="calcCloseBtn">닫기</button></div>
     </div>
 
     <div class="ymd-grid">
@@ -613,7 +630,7 @@
       </li>
       <li>
         <strong>2. 정보 수정하기</strong>
-        목록에서 사람 줄을 누르면 이름과 생년월일을 바로 고쳐 저장할 수 있어요.
+        목록에서 사람 줄을 누르면 이름·생년월일 수정은 물론, <b>📌 상단 고정</b>을 켜서 항상 맨 위에 띄워둘 수 있어요.
       </li>
       <li>
         <strong>3. 기준 날짜 바꾸기</strong>
@@ -646,9 +663,11 @@
   const reorderBtn = document.getElementById('reorderBtn');
   const deleteModeBtn = document.getElementById('deleteModeBtn');
   const calcTitle = document.getElementById('calcTitle');
+  const pinToggleBtn = document.getElementById('pinToggleBtn');
   const toast = document.getElementById('toast');
   let delConfirmId = null;
   let editingId = null;
+  let editingPinned = false;
   let reorderMode = false;
   let deleteMode = false;
   let sortMode = localStorage.getItem('sort_mode') || 'custom';
@@ -766,6 +785,11 @@
       }
     }
     out.sort((a, b) => {
+      const aPin = !!a.pinned;
+      const bPin = !!b.pinned;
+      if (aPin && !bPin) return -1;
+      if (!aPin && bPin) return 1;
+
       const mul = sortDir === 'desc' ? -1 : 1;
       if (!reorderMode && sortMode === 'year') {
         const pa = decodeBirth(a.birth), pb = decodeBirth(b.birth);
@@ -828,7 +852,7 @@
       const id = r.dataset.id;
       const item = byId.get(id);
       if (item) {
-        localStorage.setItem(id, JSON.stringify({ name: item.name, birth: item.birth, order: idx }));
+        localStorage.setItem(id, JSON.stringify({ name: item.name, birth: item.birth, order: idx, pinned: item.pinned }));
       }
     });
   }
@@ -876,6 +900,9 @@
     const r = parseRef(refInput.value);
     refToggle.textContent = (refInput.value === todayStr ? '오늘 ▾' : `${refInput.value.slice(2).replace(/-/g, ".")} ▾`);
     calcTitle.textContent = editingId ? '✏️ 정보 수정' : '🧮 나이 계산기';
+    pinToggleBtn.style.display = editingId ? 'inline-block' : 'none';
+    pinToggleBtn.classList.toggle('active', editingPinned);
+    pinToggleBtn.textContent = editingPinned ? '📌 고정됨' : '📌 상단 고정';
     saveBtn.textContent = editingId ? '수정 저장' : '저장';
     reorderBtn.classList.toggle('active', reorderMode);
     reorderBtn.textContent = reorderMode ? '완료' : '순서';
@@ -955,7 +982,7 @@
       row.innerHTML = `
         <div class="p-left">
           <div class="p-name-line">
-            <span class="p-name">${esc(item.name)}</span>
+            <span class="p-name">${(item.pinned !== undefined ? item.pinned : (typeof DEFAULT_BIRTH !== 'undefined' && (item.id === 'person:__me__' || item.birth === DEFAULT_BIRTH))) ? '📌 ' : ''}${esc(item.name)}</span>
           </div>
           <div class="p-date">${bp.date}</div>
           ${bp.zodiac ? `<div class="p-zodiac">${bp.zodiac}</div>` : ''}
@@ -966,7 +993,8 @@
         </div>
       `;
 
-      if (reorderMode) {
+      const isPinned = !!item.pinned;
+      if (reorderMode && !isPinned) {
         const handle = document.createElement('span');
         handle.className = 'drag-handle';
         handle.textContent = '≡';
@@ -996,6 +1024,7 @@
         if (reorderMode || deleteMode) return;
         delConfirmId = null;
         editingId = item.id;
+        editingPinned = item.pinned !== undefined ? !!item.pinned : (typeof DEFAULT_BIRTH !== 'undefined' && (item.id === 'person:__me__' || item.birth === DEFAULT_BIRTH));
         saveName.value = item.name;
         yInput.value = pb.y ? String(pb.y) : '';
         mInput.value = pb.m ? String(pb.m) : '';
@@ -1069,6 +1098,7 @@
     if (calcCard.classList.contains('open')) yInput.focus();
     render();
   });
+  pinToggleBtn.addEventListener('click', () => { editingPinned = !editingPinned; render(); });
   calcCloseBtn.addEventListener('click', () => {
     editingId = null;
     saveName.value = '';
@@ -1093,7 +1123,7 @@
     if (editingId) {
       const existing = list.find(x => x.id === editingId);
       const order = existing && typeof existing.order === 'number' ? existing.order : list.length;
-      localStorage.setItem(editingId, JSON.stringify({ name, birth: encoded, order }));
+      localStorage.setItem(editingId, JSON.stringify({ name, birth: encoded, order, pinned: editingPinned }));
       editingId = null;
       saveName.value = '';
       toast.textContent = `'${name}' 수정했어요!`;
