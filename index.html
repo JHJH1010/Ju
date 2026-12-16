@@ -524,6 +524,10 @@
     color: var(--accent);
     border-color: var(--accent);
   }
+  .calc-card.inline-edit {
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }
 </style>
 </head>
 <body>
@@ -654,6 +658,8 @@
   const refToggle = document.getElementById('refToggle');
   const refDrawer = document.getElementById('refDrawer');
   const calcCard = document.getElementById('calcCard');
+  const listCard = document.querySelector('.list-card');
+  const wrapEl = document.querySelector('.wrap');
   const calcToggleBtn = document.getElementById('calcToggleBtn');
   const calcCloseBtn = document.getElementById('calcCloseBtn');
   const saveName = document.getElementById('saveName');
@@ -1033,7 +1039,15 @@
         render();
       });
       peopleList.appendChild(row);
+      if (calcCard.classList.contains('open') && editingId === item.id) {
+        calcCard.classList.add('inline-edit');
+        peopleList.appendChild(calcCard);
+      }
     });
+    if (!editingId || !calcCard.classList.contains('open')) {
+      calcCard.classList.remove('inline-edit');
+      wrapEl.insertBefore(calcCard, listCard);
+    }
   }
 
   [yInput, mInput, dInput].forEach((el, idx) => {
