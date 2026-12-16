@@ -745,9 +745,128 @@
     text-decoration: line-through;
     color: var(--text-muted);
   }
+  .splash-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    transition: opacity 0.38s ease, visibility 0.38s ease;
+  }
+  .splash-screen.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .splash-logo {
+    width: 84px;
+    height: 84px;
+    border-radius: 22px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.12);
+    animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .splash-title {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 24px;
+    color: var(--text);
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.84); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .lock-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 450;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .lock-screen.open {
+    display: flex;
+  }
+  .lock-dots {
+    display: flex;
+    gap: 14px;
+    margin: 18px 0 28px;
+  }
+  .lock-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    border: 2px solid var(--accent);
+    background: transparent;
+    transition: background 0.15s ease;
+  }
+  .lock-dot.filled {
+    background: var(--accent);
+  }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 68px);
+    gap: 12px;
+  }
+  .key-btn {
+    height: 58px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'Pretendard', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .key-btn:active {
+    background: var(--surface-sub);
+  }
+  .drawer-version {
+    margin-top: auto;
+    padding-top: 18px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
 </style>
 </head>
 <body>
+<div class="splash-screen" id="splashScreen">
+  <img src="icon-192.png" alt="나이 캘린더" class="splash-logo">
+  <div class="splash-title">나이 캘린더</div>
+</div>
+
+<div class="lock-screen" id="lockScreen" aria-modal="true" role="dialog">
+  <div style="font-family:'Jua','Pretendard',sans-serif;font-size:21px;margin-bottom:6px;">비밀번호 입력</div>
+  <div id="lockMsg" style="font-size:12.5px;color:var(--text-muted);min-height:18px;">4자리 숫자를 입력해 주세요</div>
+  <div class="lock-dots" id="lockDots">
+    <span class="lock-dot"></span>
+    <span class="lock-dot"></span>
+    <span class="lock-dot"></span>
+    <span class="lock-dot"></span>
+  </div>
+  <div class="keypad" id="lockKeypad">
+    <button type="button" class="key-btn" data-k="1">1</button>
+    <button type="button" class="key-btn" data-k="2">2</button>
+    <button type="button" class="key-btn" data-k="3">3</button>
+    <button type="button" class="key-btn" data-k="4">4</button>
+    <button type="button" class="key-btn" data-k="5">5</button>
+    <button type="button" class="key-btn" data-k="6">6</button>
+    <button type="button" class="key-btn" data-k="7">7</button>
+    <button type="button" class="key-btn" data-k="8">8</button>
+    <button type="button" class="key-btn" data-k="9">9</button>
+    <button type="button" class="key-btn" style="visibility:hidden;"></button>
+    <button type="button" class="key-btn" data-k="0">0</button>
+    <button type="button" class="key-btn" data-k="del">⌫</button>
+  </div>
+</div>
 <div class="wrap">
   <header class="header">
     <h1 class="title">🎂 나이 캘린더</h1>
@@ -874,6 +993,21 @@
     </div>
   </div>
 
+  <div class="drawer-item">
+    <button type="button" class="drawer-trigger" data-panel="panelLock">
+      <span>잠금</span>
+      <span style="color:var(--text-muted);font-size:12px;">▾</span>
+    </button>
+    <div class="drawer-panel" id="panelLock">
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;" id="lockStatusTxt">비밀번호 잠금이 꺼져 있어요.</div>
+      <div class="vault-add">
+        <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="4자리 숫자 입력">
+        <button type="button" id="pinSaveBtn">설정</button>
+      </div>
+      <button type="button" class="btn btn-del" id="pinOffBtn" style="display:none;width:100%;margin-top:8px;">잠금 해제하기</button>
+    </div>
+  </div>
+
   <div class="drawer-item" style="border-bottom:none;">
     <button type="button" class="drawer-trigger" data-panel="panelHelp">
       <span>도움말</span>
@@ -904,6 +1038,7 @@
       </ul>
     </div>
   </div>
+  <div class="drawer-version">나이 캘린더 · 버전 1.0.0</div>
 </aside>
 
 <script>
@@ -1641,6 +1776,81 @@
   syncPresetActive();
 
   render();
+  const splashScreen = document.getElementById('splashScreen');
+  setTimeout(() => splashScreen.classList.add('hide'), 850);
+
+  const lockScreen = document.getElementById('lockScreen');
+  const lockMsg = document.getElementById('lockMsg');
+  const lockDots = document.querySelectorAll('#lockDots .lock-dot');
+  const lockKeypad = document.getElementById('lockKeypad');
+  const pinInput = document.getElementById('pinInput');
+  const pinSaveBtn = document.getElementById('pinSaveBtn');
+  const pinOffBtn = document.getElementById('pinOffBtn');
+  const lockStatusTxt = document.getElementById('lockStatusTxt');
+  let enteredPin = '';
+
+  function syncLockUI() {
+    const saved = localStorage.getItem('app_pin') || '';
+    if (saved) {
+      lockStatusTxt.textContent = '비밀번호 잠금이 켜져 있어요.';
+      pinSaveBtn.textContent = '변경';
+      pinOffBtn.style.display = 'block';
+    } else {
+      lockStatusTxt.textContent = '비밀번호 잠금이 꺼져 있어요.';
+      pinSaveBtn.textContent = '설정';
+      pinOffBtn.style.display = 'none';
+    }
+  }
+  function updateLockDots() {
+    lockDots.forEach((d, i) => d.classList.toggle('filled', i < enteredPin.length));
+  }
+  if (localStorage.getItem('app_pin')) {
+    lockScreen.classList.add('open');
+  }
+  lockKeypad.addEventListener('click', e => {
+    const btn = e.target.closest('.key-btn');
+    if (!btn) return;
+    const k = btn.dataset.k;
+    if (!k) return;
+    if (k === 'del') {
+      enteredPin = enteredPin.slice(0, -1);
+      updateLockDots();
+      return;
+    }
+    if (enteredPin.length >= 4) return;
+    enteredPin += k;
+    updateLockDots();
+    if (enteredPin.length === 4) {
+      if (enteredPin === localStorage.getItem('app_pin')) {
+        lockScreen.classList.remove('open');
+        enteredPin = '';
+        updateLockDots();
+      } else {
+        lockMsg.textContent = '비밀번호가 맞지 않아요. 다시 입력해 주세요.';
+        enteredPin = '';
+        setTimeout(updateLockDots, 180);
+      }
+    }
+  });
+  pinInput.addEventListener('input', () => {
+    pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 4);
+  });
+  pinSaveBtn.addEventListener('click', () => {
+    const v = pinInput.value.trim();
+    if (!/^\d{4}$/.test(v)) {
+      lockStatusTxt.textContent = '숫자 4자리를 정확히 입력해 주세요.';
+      return;
+    }
+    localStorage.setItem('app_pin', v);
+    pinInput.value = '';
+    syncLockUI();
+  });
+  pinOffBtn.addEventListener('click', () => {
+    localStorage.removeItem('app_pin');
+    syncLockUI();
+  });
+  syncLockUI();
+
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
