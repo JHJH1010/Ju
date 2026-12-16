@@ -1029,6 +1029,13 @@
       row.addEventListener('click', () => {
         if (reorderMode || deleteMode) return;
         delConfirmId = null;
+        if (calcCard.classList.contains('open') && editingId === item.id) {
+          editingId = null;
+          saveName.value = '';
+          calcCard.classList.remove('open');
+          render();
+          return;
+        }
         editingId = item.id;
         editingPinned = item.pinned !== undefined ? !!item.pinned : (typeof DEFAULT_BIRTH !== 'undefined' && (item.id === 'person:__me__' || item.birth === DEFAULT_BIRTH));
         saveName.value = item.name;
