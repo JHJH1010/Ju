@@ -1955,6 +1955,8 @@
   // 연·월·일을 고칠 때 바로 계산되고, 수정 중이면 즉시 저장된다
   function onBirthFieldInput(el) {
     if (el) el.value = el.value.replace(/\D/g, '');
+    const pp = parsePartial(yInput.value.trim(), mInput.value.trim(), dInput.value.trim());
+    if (!pp.error && pp.y !== null && saveName.value.trim()) toast.textContent = '';
     if (editingId) autoSaveEditing();
     render();
   }
