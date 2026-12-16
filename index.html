@@ -1896,7 +1896,6 @@
   saveName.addEventListener('compositionstart', () => { isComposingName = true; });
   saveName.addEventListener('compositionend', () => { isComposingName = false; syncEditedNameInPlace(); });
   saveName.addEventListener('input', () => { if (!isComposingName) syncEditedNameInPlace(); });
-  pinToggleBtn.addEventListener('click', () => { editingPinned = !editingPinned; autoSaveEditing(); render(); });
   calcCloseBtn.addEventListener('click', () => {
     editingId = null;
     saveName.value = '';
