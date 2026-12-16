@@ -1196,7 +1196,7 @@
         </li>
         <li>
           <strong>2. 정보 수정 &amp; 상단 고정</strong>
-          목록에서 사람 줄을 누르면 <b>바로 아래에 수정 창</b>이 열려요. 이름·생년월일·<b>상단 고정</b>을 바꾸는 즉시 자동 저장되며, 같은 줄을 한 번 더 누르면 닫힙니다.
+          목록에서 사람 줄을 누르면 <b>바로 아래에 수정 창</b>이 열려요. 이름·생년월일·<b>상단 고정</b>을 바꾸는 즉시 자동 저장되며, 이미 고정된 사람이 있으면 새로 고정한 사람은 그 다음 순서로 위쪽에 쌓입니다. 같은 줄을 한 번 더 누르면 닫힙니다.
         </li>
         <li>
           <strong>3. 순서 변경 &amp; 삭제</strong>
@@ -1284,6 +1284,7 @@
   let pendingDeletes = new Set();
   let editingId = null;
   let editingPinned = false;
+  let editingPinnedOrder = null;
   let isLunarMode = false;
   let reorderMode = false;
   let deleteMode = false;
@@ -1476,6 +1477,12 @@
       const bPin = !!b.pinned;
       if (aPin && !bPin) return -1;
       if (!aPin && bPin) return 1;
+      if (aPin && bPin) {
+        const pa = typeof a.pinnedOrder === 'number' ? a.pinnedOrder : (typeof a.order === 'number' ? a.order : 0);
+        const pb = typeof b.pinnedOrder === 'number' ? b.pinnedOrder : (typeof b.order === 'number' ? b.order : 0);
+        if (pa !== pb) return pa - pb;
+        return a.id.localeCompare(b.id);
+      }
 
       const mul = sortDir === 'desc' ? -1 : 1;
       if (!reorderMode && sortMode === 'year') {
@@ -1522,7 +1529,7 @@
     list[index] = list[target];
     list[target] = tmp;
     list.forEach((item, idx) => {
-      const payload = { name: item.name, birth: item.birth, order: idx, pinned: !!item.pinned, vaults: Array.isArray(item.vaults) ? item.vaults : [] };
+      const payload = { name: item.name, birth: item.birth, order: idx, pinned: !!item.pinned, pinnedOrder: item.pinnedOrder ?? null, vaults: Array.isArray(item.vaults) ? item.vaults : [] };
       localStorage.setItem(item.id, JSON.stringify(payload));
     });
     render();
@@ -1540,7 +1547,7 @@
       const id = r.dataset.id;
       const item = byId.get(id);
       if (item) {
-        localStorage.setItem(id, JSON.stringify({ name: item.name, birth: item.birth, order: idx, pinned: item.pinned, vaults: Array.isArray(item.vaults) ? item.vaults : [] }));
+        localStorage.setItem(id, JSON.stringify({ name: item.name, birth: item.birth, order: idx, pinned: item.pinned, pinnedOrder: item.pinnedOrder ?? null, vaults: Array.isArray(item.vaults) ? item.vaults : [] }));
       }
     });
   }
@@ -1608,6 +1615,7 @@
         birth: encoded,
         order: prev.order ?? Date.now(),
         pinned: editingPinned,
+        pinnedOrder: editingPinned ? (editingPinnedOrder ?? prev.pinnedOrder ?? Date.now()) : null,
         vaults: Array.isArray(prev.vaults) ? prev.vaults : []
       }));
     } catch (_) {}
@@ -1617,6 +1625,13 @@
   pinToggleBtn.addEventListener('click', () => {
     if (!editingId) return;
     editingPinned = !editingPinned;
+    if (editingPinned) {
+      const list = getPeopleList();
+      const maxPinOrder = list.reduce((mx, x) => (x.pinned && typeof x.pinnedOrder === 'number' ? Math.max(mx, x.pinnedOrder) : mx), 0);
+      editingPinnedOrder = Math.max(Date.now(), maxPinOrder + 1);
+    } else {
+      editingPinnedOrder = null;
+    }
     pinToggleBtn.classList.toggle('active', editingPinned);
     pinToggleBtn.textContent = editingPinned ? '📌 고정됨' : '📌 상단 고정';
     autoSaveEditing();
@@ -1778,6 +1793,7 @@
         editingId = item.id;
         if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(Array.isArray(item.vaults) ? item.vaults : []);
         editingPinned = item.pinned !== undefined ? !!item.pinned : (false);
+        editingPinnedOrder = typeof item.pinnedOrder === 'number' ? item.pinnedOrder : null;
         saveName.value = item.name;
         yInput.value = pb.y ? String(pb.y) : '';
         mInput.value = pb.m ? String(pb.m) : '';
@@ -1861,6 +1877,7 @@
   function resetCalcForNew() {
     editingId = null;
     editingPinned = false;
+    editingPinnedOrder = null;
     isLunarMode = false;
     if (typeof syncLunarButtons === 'function') syncLunarButtons();
     saveName.value = '';
