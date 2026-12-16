@@ -599,20 +599,20 @@
   .side-drawer {
     position: fixed;
     top: 0;
-    left: 0;
+    right: 0;
     bottom: 0;
     width: min(300px, 82vw);
     background: var(--surface);
     color: var(--text);
-    border-right: 1px solid var(--border);
+    border-left: 1px solid var(--border);
     z-index: 201;
-    transform: translateX(-100%);
+    transform: translateX(100%);
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     display: flex;
     flex-direction: column;
     padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
     overflow-y: auto;
-    box-shadow: 6px 0 28px rgba(0, 0, 0, 0.18);
+    box-shadow: -6px 0 28px rgba(0, 0, 0, 0.18);
   }
   .side-drawer.open {
     transform: translateX(0);
@@ -655,15 +655,43 @@
   .drawer-panel.open {
     display: block;
   }
+  .preset-chip {
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+  }
+  .preset-chip.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .preset-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    border: 1px solid rgba(0,0,0,0.12);
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="header">
-    <div style="display:flex;align-items:center;gap:4px;"><button type="button" class="menu-btn" id="menuBtn" aria-label="메뉴">☰</button><h1 class="title">🎂 나이 캘린더</h1></div>
+    <h1 class="title">🎂 나이 캘린더</h1>
     <div class="header-actions">
       <button type="button" class="ref-pill" id="refToggle">오늘 ▾</button>
       <button type="button" class="add-btn" id="calcToggleBtn">+ 계산 · 추가</button>
+      <button type="button" class="menu-btn" id="menuBtn" aria-label="메뉴" style="padding:4px 0 4px 4px;">☰</button>
     </div>
   </header>
 
@@ -752,6 +780,16 @@
   <div class="drawer-head">
     <h2>🎂 나이 캘린더</h2>
     <button type="button" class="close-btn" id="drawerCloseBtn">닫기</button>
+  </div>
+
+  <div class="drawer-item">
+    <button type="button" class="drawer-trigger" data-panel="panelPreset">
+      <span>✨ 테마 프리셋</span>
+      <span style="color:var(--text-muted);font-size:12px;">▾</span>
+    </button>
+    <div class="drawer-panel open" id="panelPreset">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;" id="presetList"></div>
+    </div>
   </div>
 
   <div class="drawer-item">
@@ -1374,6 +1412,7 @@
       curTheme = t.id;
       localStorage.setItem('bg_theme', t.id);
       applyTheme(t.id);
+      syncPresetActive();
     });
     themeSwatches.appendChild(b);
   });
@@ -1418,6 +1457,7 @@
       curAccent = a.id;
       localStorage.setItem('accent_theme', a.id);
       applyAccent(a.id);
+      syncPresetActive();
     });
     accentSwatches.appendChild(b);
   });
