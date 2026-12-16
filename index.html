@@ -584,9 +584,15 @@
     </div>
   </header>
 
-  <div class="theme-drawer" id="themeDrawer">
-    <span style="font-size:12px;color:var(--text-muted);font-weight:700;">배경색</span>
-    <div class="theme-swatches" id="themeSwatches"></div>
+  <div class="theme-drawer" id="themeDrawer" style="flex-direction:column;align-items:stretch;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:12px;color:var(--text-muted);font-weight:700;">배경색</span>
+      <div class="theme-swatches" id="themeSwatches"></div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:12px;color:var(--text-muted);font-weight:700;">강조색</span>
+      <div class="theme-swatches" id="accentSwatches"></div>
+    </div>
   </div>
 
   <div class="ref-drawer" id="refDrawer">
@@ -690,7 +696,7 @@
       </li>
       <li>
         <strong>4. 정렬 · 순서 · 삭제 · 배경색</strong>
-        <b>D-day · 태어난 연도순 · 생일 날짜순</b>은 한 번 더 누르면 오름차순(↑)·내림차순(↓)이 바뀌어요. <b>순서</b>를 누르면 ≡ 손잡이로 드래그해 옮길 수 있고, <b>삭제</b>를 누르면 목록에서 지울 수 있어요. 위쪽 <b>🎨</b> 버튼으로 배경색도 바꿀 수 있습니다.
+        <b>D-day · 태어난 연도순 · 생일 날짜순</b>은 한 번 더 누르면 오름차순(↑)·내림차순(↓)이 바뀌어요. <b>순서</b>를 누르면 ≡ 손잡이로 드래그해 옮길 수 있고, <b>삭제</b>를 누르면 목록에서 지울 수 있어요. 위쪽 <b>🎨</b> 버튼으로 배경색과 강조색도 바꿀 수 있습니다.
       </li>
     </ul>
   </div>
