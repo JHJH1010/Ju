@@ -949,10 +949,6 @@
       </div>
     </div>
 
-    <div class="save-row">
-      <input type="text" id="saveName" placeholder="이름 적고 목록에 추가">
-      <button type="button" class="btn btn-primary" id="saveBtn">저장</button>
-    </div>
     <div class="toast" id="toast"></div>
   </section>
 </div>
@@ -1576,7 +1572,17 @@
     if (calcCard.classList.contains('open')) yInput.focus();
     render();
   });
-  saveName.addEventListener('input', () => { if (editingId) { autoSaveEditing(); render(); } });
+  let isComposingName = false;
+  function syncEditedNameInPlace() {
+    if (!editingId) return;
+    autoSaveEditing();
+    const row = peopleList.querySelector(`.p-row[data-id="${editingId}"] .p-name`);
+    const v = saveName.value.trim();
+    if (row && v) row.textContent = (editingPinned ? '📌 ' : '') + v;
+  }
+  saveName.addEventListener('compositionstart', () => { isComposingName = true; });
+  saveName.addEventListener('compositionend', () => { isComposingName = false; syncEditedNameInPlace(); });
+  saveName.addEventListener('input', () => { if (!isComposingName) syncEditedNameInPlace(); });
   pinToggleBtn.addEventListener('click', () => { editingPinned = !editingPinned; autoSaveEditing(); render(); });
   calcCloseBtn.addEventListener('click', () => {
     editingId = null;
