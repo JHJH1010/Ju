@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>나이 캘린더</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#D96B5A">
+<meta name="theme-color" content="#FAF7F2">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
@@ -1395,6 +1395,8 @@
       root.style.setProperty('--border', t.border);
       root.style.setProperty('--text', t.text);
       root.style.setProperty('--text-muted', t.muted);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', t.bg);
     }
     themeSwatches.querySelectorAll('.swatch').forEach(el => {
       el.classList.toggle('active', el.dataset.theme === (id || 'ivory'));
@@ -1439,8 +1441,6 @@
     const root = document.documentElement;
     root.style.setProperty('--accent', a.accent);
     root.style.setProperty('--accent-soft', a.soft);
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', a.accent);
     accentSwatches.querySelectorAll('.swatch').forEach(el => {
       el.classList.toggle('active', el.dataset.accent === a.id);
     });
