@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>나이 캘린더</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#D94B38">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #FAF7F2;
+    --surface: #FFFFFF;
+    --surface-sub: #F2ECE1;
+    --border: #E5DDD0;
+    --text: #1F1D1A;
+    --text-muted: #756E64;
+    --accent: #D94B38;
+    --accent-soft: #FCECE9;
+    --amber: #B86E18;
+    --amber-soft: #FBF1E3;
+    --teal: #24786D;
+    --teal-soft: #E8F4F2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161513;
+      --surface: #211F1C;
+      --surface-sub: #2B2824;
+      --border: #38332D;
+      --text: #F4EFE6;
+      --text-muted: #A69E92;
+      --accent: #EE6C5B;
+      --accent-soft: rgba(238, 108, 91, 0.16);
+      --amber: #E5A04D;
+      --amber-soft: rgba(229, 160, 77, 0.15);
+      --teal: #58B5A8;
+      --teal-soft: rgba(88, 181, 168, 0.15);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 14px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .title {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 22px;
+    margin: 0;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ref-pill {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'JetBrains Mono', 'Pretendard', monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .add-btn {
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .ref-drawer {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ref-drawer.open { display: flex; }
+  .ref-drawer label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+  .list-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .list-head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .order-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .order-btn.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .sort-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 9px;
+  }
+  .sort-chip {
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .sort-chip.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  .people { display: flex; flex-direction: column; gap: 8px; }
+  .p-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 62px auto;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--surface-sub);
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+  .p-row.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .p-left { min-width: 0; flex: 1; }
+  .p-name-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1.2;
+  }
+  .p-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+  .p-dday {
+    font-family: 'Pretendard', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--accent);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .p-date {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+    font-family: 'Pretendard', sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+    margin-top: 2px;
+    line-height: 1.25;
+  }
+  .p-zodiac {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    padding-left: 1px;
+    margin-top: 1px;
+    line-height: 1.25;
+  }
+  .p-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .p-ages {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+  }
+  .age-line {
+    display: grid;
+    grid-template-columns: 50px 34px;
+    align-items: baseline;
+    gap: 2px;
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+  .age-line .k {
+    text-align: left;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .age-line .v {
+    text-align: right;
+    color: var(--text);
+    font-weight: 700;
+  }
+  .age-line.man .k,
+  .age-line.man .v {
+    color: var(--accent);
+    font-weight: 800;
+  }
+  .move-group {
+    display: flex;
+    gap: 4px;
+  }
+  .move-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .move-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .drag-handle {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    font-size: 18px;
+    line-height: 1;
+    color: var(--text-muted);
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    cursor: grab;
+  }
+  .p-row.dragging {
+    opacity: 0.92;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    position: relative;
+    z-index: 10;
+  }
+
+  .calc-card {
+    display: none;
+    background: var(--surface);
+    border: 1.5px solid var(--accent);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .calc-card.open { display: block; }
+  .calc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .calc-title { font-size: 14px; font-weight: 800; color: var(--accent); }
+  .close-btn {
+    border: none;
+    background: var(--surface-sub);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .ymd-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .ymd-field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+  input[type="date"], input[type="text"], input[type="tel"] {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--surface-sub);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    outline: none;
+    width: 100%;
+  }
+  input[type="tel"] {
+    font-family: 'JetBrains Mono', 'Pretendard', monospace;
+    text-align: center;
+  }
+  input:focus { border-color: var(--accent); }
+  .hint-line {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .clear-link {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .summary-line {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .summary-line b { color: var(--accent); }
+
+  .ages-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .age-box {
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .age-box.man { background: var(--accent-soft); }
+  .age-box.kor { background: var(--amber-soft); }
+  .age-box.yr  { background: var(--teal-soft); }
+
+  .age-label { font-size: 12px; font-weight: 700; }
+  .man .age-label { color: var(--accent); }
+  .kor .age-label { color: var(--amber); }
+  .yr  .age-label { color: var(--teal); }
+
+  .age-val {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 25px;
+    line-height: 1.2;
+    margin: 4px 0 2px;
+  }
+  .age-val span { font-size: 13px; font-weight: 600; }
+  .age-sub { font-size: 11px; color: var(--text-muted); }
+
+  .save-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .save-row input { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-sm {
+    background: var(--surface-sub);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 5px 9px;
+    font-size: 11.5px;
+    border-radius: 8px;
+    width: auto;
+  }
+  .btn-del {
+    background: var(--surface);
+    color: var(--accent);
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    font-size: 11.5px;
+    border-radius: 7px;
+  }
+  .toast { font-size: 12px; color: var(--teal); font-weight: 600; margin-top: 6px; min-height: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <h1 class="title">🎂 나이 캘린더</h1>
+    <div class="header-actions">
+      <button type="button" class="ref-pill" id="refToggle">오늘 ▾</button>
+      <button type="button" class="add-btn" id="calcToggleBtn">+ 계산 · 추가</button>
+    </div>
+  </header>
+
+  <div class="ref-drawer" id="refDrawer">
+    <label for="refInput">기준 날짜</label>
+    <input type="date" id="refInput" style="width:auto;" min="1900-01-01" max="2099-12-31">
+    <button type="button" class="btn btn-sm" id="refTodayBtn">오늘</button>
+    <button type="button" class="btn btn-sm" id="refNextBtn">내년 1/1</button>
+  </div>
+
+  <!-- 1. Saved Birthday List (Top) -->
+  <section class="list-card">
+    <div class="list-head">
+      <span>저장된 생일 목록</span>
+      <div class="list-head-right">
+        <span id="countTxt">0명</span>
+        <button type="button" class="order-btn" id="reorderBtn">순서</button>
+        <button type="button" class="order-btn" id="deleteModeBtn">삭제</button>
+      </div>
+    </div>
+    <div class="sort-bar" id="sortBar">
+      <button type="button" class="sort-chip active" data-sort="custom">내 순서</button>
+      <button type="button" class="sort-chip" data-sort="dday">D-day</button>
+      <button type="button" class="sort-chip" data-sort="year">태어난 연도순</button>
+      <button type="button" class="sort-chip" data-sort="bday">생일 날짜순</button>
+    </div>
+    <div class="people" id="peopleList"></div>
+  </section>
+
+  <!-- 2. Age Calculator -->
+  <section class="calc-card" id="calcCard">
+    <div class="calc-head">
+      <span class="calc-title" id="calcTitle">🧮 나이 계산기</span>
+      <button type="button" class="close-btn" id="calcCloseBtn">닫기</button>
+    </div>
+
+    <div class="ymd-grid">
+      <div class="ymd-field">
+        <label for="yInput">출생연도 (선택)</label>
+        <input type="tel" id="yInput" maxlength="4" placeholder="YYYY" inputmode="numeric">
+      </div>
+      <div class="ymd-field">
+        <label for="mInput">월 (선택)</label>
+        <input type="tel" id="mInput" maxlength="2" placeholder="MM" inputmode="numeric">
+      </div>
+      <div class="ymd-field">
+        <label for="dInput">일 (선택)</label>
+        <input type="tel" id="dInput" maxlength="2" placeholder="DD" inputmode="numeric">
+      </div>
+    </div>
+    <div class="hint-line">
+      <span>연도만 넣거나 월·일만 넣어도 계산돼요</span>
+      <button type="button" class="clear-link" id="clearInputsBtn">지우기</button>
+    </div>
+
+    <div class="summary-line" id="summaryLine">-</div>
+
+    <div class="ages-grid">
+      <div class="age-box kor">
+        <div class="age-label">한국나이</div>
+        <div class="age-val" id="korAge">-</div>
+        <div class="age-sub">1살부터 시작</div>
+      </div>
+      <div class="age-box yr">
+        <div class="age-label">연나이</div>
+        <div class="age-val" id="yrAge">-</div>
+        <div class="age-sub">연도 차이</div>
+      </div>
+      <div class="age-box man">
+        <div class="age-label">만나이</div>
+        <div class="age-val" id="manAge">-</div>
+        <div class="age-sub" id="manSub">법적 나이</div>
+      </div>
+    </div>
+
+    <div class="save-row">
+      <input type="text" id="saveName" placeholder="이름 적고 목록에 추가">
+      <button type="button" class="btn btn-primary" id="saveBtn">저장</button>
+    </div>
+    <div class="toast" id="toast"></div>
+  </section>
+</div>
+
+<script>
+(function() {
+  const ZODIAC = ['원숭이띠','닭띠','개띠','돼지띠','쥐띠','소띠','호랑이띠','토끼띠','용띠','뱀띠','말띠','양띠'];
+  const yInput = document.getElementById('yInput');
+  const mInput = document.getElementById('mInput');
+  const dInput = document.getElementById('dInput');
+  const refInput = document.getElementById('refInput');
+  const refToggle = document.getElementById('refToggle');
+  const refDrawer = document.getElementById('refDrawer');
+  const calcCard = document.getElementById('calcCard');
+  const calcToggleBtn = document.getElementById('calcToggleBtn');
+  const calcCloseBtn = document.getElementById('calcCloseBtn');
+  const saveName = document.getElementById('saveName');
+  const saveBtn = document.getElementById('saveBtn');
+  const peopleList = document.getElementById('peopleList');
+  const countTxt = document.getElementById('countTxt');
+  const reorderBtn = document.getElementById('reorderBtn');
+  const deleteModeBtn = document.getElementById('deleteModeBtn');
+  const calcTitle = document.getElementById('calcTitle');
+  const toast = document.getElementById('toast');
+  let delConfirmId = null;
+  let editingId = null;
+  let reorderMode = false;
+  let deleteMode = false;
+  let sortMode = localStorage.getItem('sort_mode') || 'custom';
+  let sortDir = localStorage.getItem('sort_dir') || 'asc';
+
+  const pad = n => String(n).padStart(2, '0');
+  const fmt = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parseRef = s => {
+    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    const [y, m, d] = s.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    return (dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d) ? dt : null;
+  };
+
+  const now = new Date();
+  const todayStr = fmt(now);
+
+  function parsePartial(yStr, mStr, dStr) {
+    const y = /^\d{4}$/.test(yStr) ? Number(yStr) : null;
+    const m = mStr ? Number(mStr) : null;
+    const d = dStr ? Number(dStr) : null;
+    if (y !== null && (y < 1900 || y > 2099)) return { error: '연도는 1900~2099 사이로 입력해 주세요.' };
+    if (m !== null && (m < 1 || m > 12)) return { error: '월은 1~12 사이로 입력해 주세요.' };
+    if (d !== null && (d < 1 || d > 31)) return { error: '일은 1~31 사이로 입력해 주세요.' };
+    if (y !== null && m !== null && d !== null) {
+      const dt = new Date(y, m - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) {
+        return { error: '달력에 없는 날짜예요.' };
+      }
+    }
+    return { y, m, d };
+  }
+
+  function calcPartial(p, r) {
+    const ry = r.getFullYear(), rm = r.getMonth() + 1, rd = r.getDate();
+    let manText = '-', manSub = '법적 나이', korText = '-', yrText = '-', dday = null;
+
+    if (p.y !== null) {
+      const yr = ry - p.y;
+      if (yr < 0) return { future: true };
+      yrText = `${yr}`;
+      korText = `${yr + 1}`;
+      if (p.m !== null && p.d !== null) {
+        const passed = rm > p.m || (rm === p.m && rd >= p.d);
+        manText = `${passed ? yr : yr - 1}`;
+        manSub = passed ? '생일 지남' : '생일 전';
+      } else if (p.m !== null) {
+        if (rm > p.m) { manText = `${yr}`; manSub = '생일 지남'; }
+        else if (rm < p.m) { manText = `${yr - 1}`; manSub = '생일 전'; }
+        else { manText = `${yr - 1}~${yr}`; manSub = '일 미입력'; }
+      } else {
+        manText = `${yr - 1}~${yr}`;
+        manSub = '생일 전·후';
+      }
+    }
+
+    if (p.m !== null && p.d !== null) {
+      let next = new Date(ry, p.m - 1, p.d);
+      if (p.m === 2 && p.d === 29 && next.getMonth() !== 1) next = new Date(ry, 2, 1);
+      const rMid = new Date(ry, rm - 1, rd);
+      if (next < rMid) {
+        next = new Date(ry + 1, p.m - 1, p.d);
+        if (p.m === 2 && p.d === 29 && next.getMonth() !== 1) next = new Date(ry + 1, 2, 1);
+      }
+      dday = Math.round((next - rMid) / 86400000);
+      if (dday === 0 && p.y !== null) manSub = '🎉 오늘 생일';
+    }
+    return { manText, manSub, korText, yrText, dday };
+  }
+
+  function encodeBirth(p) {
+    if (p.y !== null && p.m !== null && p.d !== null) return `${p.y}-${pad(p.m)}-${pad(p.d)}`;
+    if (p.y !== null && p.m !== null) return `${p.y}-${pad(p.m)}`;
+    if (p.y !== null) return `${p.y}`;
+    if (p.m !== null && p.d !== null) return `--${pad(p.m)}-${pad(p.d)}`;
+    return null;
+  }
+
+  function decodeBirth(str) {
+    if (!str) return { y: null, m: null, d: null };
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+      const [y, m, d] = str.split('-').map(Number);
+      return { y, m, d };
+    }
+    if (/^\d{4}-\d{2}$/.test(str)) {
+      const [y, m] = str.split('-').map(Number);
+      return { y, m, d: null };
+    }
+    if (/^\d{4}$/.test(str)) return { y: Number(str), m: null, d: null };
+    if (/^--\d{2}-\d{2}$/.test(str)) {
+      const [, m, d] = str.slice(2).split('-').map(Number);
+      return { y: null, m, d };
+    }
+    return { y: null, m: null, d: null };
+  }
+
+  function formatBirthParts(str) {
+    const p = decodeBirth(str);
+    if (p.y && p.m && p.d) return { date: `${p.y}.${pad(p.m)}.${pad(p.d)}`, zodiac: ZODIAC[p.y % 12] };
+    if (p.y && p.m) return { date: `${p.y}년 ${p.m}월`, zodiac: ZODIAC[p.y % 12] };
+    if (p.y) return { date: `${p.y}년생`, zodiac: ZODIAC[p.y % 12] };
+    if (p.m && p.d) return { date: `${p.m}월 ${p.d}일`, zodiac: '연도 미상' };
+    return { date: str, zodiac: '' };
+  }
+
+  function getPeopleList() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('person:')) {
+        try {
+          const v = JSON.parse(localStorage.getItem(k));
+          if (v && v.name && v.birth) out.push({ id: k, ...v });
+        } catch (_) {}
+      }
+    }
+    out.sort((a, b) => {
+      const mul = sortDir === 'desc' ? -1 : 1;
+      if (!reorderMode && sortMode === 'year') {
+        const pa = decodeBirth(a.birth), pb = decodeBirth(b.birth);
+        if (pa.y === null && pb.y !== null) return 1;
+        if (pa.y !== null && pb.y === null) return -1;
+        if (pa.y !== null && pb.y !== null && pa.y !== pb.y) return (pa.y - pb.y) * mul;
+        const ma = (pa.m ?? 99) * 100 + (pa.d ?? 99);
+        const mb = (pb.m ?? 99) * 100 + (pb.d ?? 99);
+        if (ma !== mb) return (ma - mb) * mul;
+      } else if (!reorderMode && sortMode === 'dday') {
+        const r = parseRef(refInput.value) || now;
+        const pa = decodeBirth(a.birth), pb = decodeBirth(b.birth);
+        const da = calcPartial(pa, r).dday;
+        const db = calcPartial(pb, r).dday;
+        if (da === null && db !== null) return 1;
+        if (da !== null && db === null) return -1;
+        if (da !== null && db !== null && da !== db) return (da - db) * mul;
+      } else if (!reorderMode && sortMode === 'bday') {
+        const pa = decodeBirth(a.birth), pb = decodeBirth(b.birth);
+        const hasA = pa.m !== null && pa.d !== null;
+        const hasB = pb.m !== null && pb.d !== null;
+        if (!hasA && hasB) return 1;
+        if (hasA && !hasB) return -1;
+        const ma = (pa.m ?? 99) * 100 + (pa.d ?? 99);
+        const mb = (pb.m ?? 99) * 100 + (pb.d ?? 99);
+        if (ma !== mb) return (ma - mb) * mul;
+        if (pa.y !== null && pb.y !== null && pa.y !== pb.y) return (pa.y - pb.y) * mul;
+      }
+      const oa = typeof a.order === 'number' ? a.order : Number.MAX_SAFE_INTEGER;
+      const ob = typeof b.order === 'number' ? b.order : Number.MAX_SAFE_INTEGER;
+      if (oa !== ob) return oa - ob;
+      return a.id.localeCompare(b.id);
+    });
+    return out;
+  }
+
+  function movePerson(index, delta) {
+    const list = getPeopleList();
+    const target = index + delta;
+    if (index < 0 || target < 0 || index >= list.length || target >= list.length) return;
+    const tmp = list[index];
+    list[index] = list[target];
+    list[target] = tmp;
+    list.forEach((item, idx) => {
+      const payload = { name: item.name, birth: item.birth, order: idx };
+      localStorage.setItem(item.id, JSON.stringify(payload));
+    });
+    render();
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function saveOrderFromDom() {
+    const rows = Array.from(peopleList.querySelectorAll('.p-row'));
+    const list = getPeopleList();
+    const byId = new Map(list.map(it => [it.id, it]));
+    rows.forEach((r, idx) => {
+      const id = r.dataset.id;
+      const item = byId.get(id);
+      if (item) {
+        localStorage.setItem(id, JSON.stringify({ name: item.name, birth: item.birth, order: idx }));
+      }
+    });
+  }
+
+  function startDrag(e, row, startIdx) {
+    e.preventDefault();
+    e.stopPropagation();
+    row.classList.add('dragging');
+    const handle = e.currentTarget;
+    if (handle.setPointerCapture) {
+      try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    const onMove = ev => {
+      const y = ev.clientY;
+      const rows = Array.from(peopleList.querySelectorAll('.p-row'));
+      for (let i = 0; i < rows.length; i++) {
+        const target = rows[i];
+        if (target === row) continue;
+        const rect = target.getBoundingClientRect();
+        const mid = rect.top + rect.height / 2;
+        const curIdx = rows.indexOf(row);
+        if (curIdx < i && y > mid) {
+          peopleList.insertBefore(row, target.nextSibling);
+          break;
+        } else if (curIdx > i && y < mid) {
+          peopleList.insertBefore(row, target);
+          break;
+        }
+      }
+    };
+    const onEnd = () => {
+      row.classList.remove('dragging');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      saveOrderFromDom();
+      render();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  }
+
+  function render() {
+    const r = parseRef(refInput.value);
+    refToggle.textContent = (refInput.value === todayStr ? '오늘 ▾' : `${refInput.value} ▾`);
+    calcTitle.textContent = editingId ? '✏️ 정보 수정' : '🧮 나이 계산기';
+    saveBtn.textContent = editingId ? '수정 저장' : '저장';
+    reorderBtn.classList.toggle('active', reorderMode);
+    reorderBtn.textContent = reorderMode ? '완료' : '순서';
+    deleteModeBtn.classList.toggle('active', deleteMode);
+    deleteModeBtn.textContent = deleteMode ? '완료' : '삭제';
+    document.querySelectorAll('.sort-chip').forEach(btn => {
+      const s = btn.dataset.sort;
+      const isAct = !reorderMode && !deleteMode && s === sortMode;
+      btn.classList.toggle('active', isAct);
+      if (s === 'dday') btn.textContent = isAct ? `D-day ${sortDir === 'asc' ? '↑' : '↓'}` : 'D-day';
+      if (s === 'year') btn.textContent = isAct ? `태어난 연도순 ${sortDir === 'asc' ? '↑' : '↓'}` : '태어난 연도순';
+      if (s === 'bday') btn.textContent = isAct ? `생일 날짜순 ${sortDir === 'asc' ? '↑' : '↓'}` : '생일 날짜순';
+    });
+
+    const yVal = yInput.value.replace(/\D/g, '');
+    const mVal = mInput.value.replace(/\D/g, '');
+    const dVal = dInput.value.replace(/\D/g, '');
+    const p = parsePartial(yVal, mVal, dVal);
+
+    if (p.error) {
+      document.getElementById('manAge').textContent = '-';
+      document.getElementById('korAge').textContent = '-';
+      document.getElementById('yrAge').textContent = '-';
+      document.getElementById('summaryLine').textContent = p.error;
+    } else if (!p.y && !(p.m && p.d)) {
+      document.getElementById('manAge').textContent = '-';
+      document.getElementById('korAge').textContent = '-';
+      document.getElementById('yrAge').textContent = '-';
+      document.getElementById('summaryLine').textContent = '출생연도(4자리)나 월·일을 입력해 주세요.';
+    } else if (r) {
+      const res = calcPartial(p, r);
+      if (res.future) {
+        document.getElementById('manAge').textContent = '-';
+        document.getElementById('korAge').textContent = '-';
+        document.getElementById('yrAge').textContent = '-';
+        document.getElementById('summaryLine').textContent = '기준 날짜가 출생연도보다 앞서요.';
+      } else {
+        document.getElementById('manAge').innerHTML = res.manText === '-' ? '-' : `${res.manText}<span>세</span>`;
+        document.getElementById('manSub').textContent = res.manSub;
+        document.getElementById('korAge').innerHTML = res.korText === '-' ? '-' : `${res.korText}<span>세</span>`;
+        document.getElementById('yrAge').innerHTML = res.yrText === '-' ? '-' : `${res.yrText}<span>세</span>`;
+
+        const parts = [];
+        if (p.y) parts.push(`${p.y}년생 · ${ZODIAC[p.y % 12]}`);
+        if (res.dday !== null) parts.push(`다음 생일 <b>${res.dday === 0 ? 'D-Day!' : 'D-' + res.dday}</b>`);
+        document.getElementById('summaryLine').innerHTML = parts.join(' · ') || '일부 정보 기준';
+      }
+    }
+
+    const curEncoded = !p.error ? encodeBirth(p) : null;
+    const list = getPeopleList();
+
+    countTxt.textContent = `${list.length}명`;
+    peopleList.innerHTML = '';
+
+    list.forEach((item, idx) => {
+      const pb = decodeBirth(item.birth);
+      const pr = r ? calcPartial(pb, r) : null;
+      const row = document.createElement('div');
+      row.dataset.id = item.id;
+      row.className = 'p-row' + (!reorderMode && !deleteMode && calcCard.classList.contains('open') && editingId === item.id ? ' active' : '');
+      const ddayStr = pr && pr.dday !== null ? (pr.dday === 0 ? '🎉 오늘' : `D-${pr.dday}`) : '';
+
+      let rightHtml = '<span>-</span>';
+      if (pr && !pr.future) {
+        if (pr.manText !== '-') {
+          rightHtml =
+            `<div class="age-line"><span class="k">한국 나이</span><span class="v">${pr.korText}세</span></div>` +
+            `<div class="age-line"><span class="k">연 나이</span><span class="v">${pr.yrText}세</span></div>` +
+            `<div class="age-line man"><span class="k">만 나이</span><span class="v">${pr.manText}세</span></div>`;
+        } else if (pr.dday !== null) {
+          rightHtml = `<b>${pr.dday === 0 ? '🎉 생일' : 'D-' + pr.dday}</b><span>연도 미상</span>`;
+        }
+      }
+
+      const bp = formatBirthParts(item.birth);
+      row.innerHTML = `
+        <div class="p-left">
+          <div class="p-name-line">
+            <span class="p-name">${esc(item.name)}</span>
+          </div>
+          <div class="p-date">${bp.date}</div>
+          ${bp.zodiac ? `<div class="p-zodiac">${bp.zodiac}</div>` : ''}
+        </div>
+        ${ddayStr ? `<span class="p-dday">${ddayStr}</span>` : '<span></span>'}
+        <div class="p-right">
+          <div class="p-ages">${rightHtml}</div>
+        </div>
+      `;
+
+      if (reorderMode) {
+        const handle = document.createElement('span');
+        handle.className = 'drag-handle';
+        handle.textContent = '≡';
+        handle.setAttribute('aria-label', '드래그해서 순서 변경');
+        handle.addEventListener('pointerdown', e => startDrag(e, row, idx));
+        row.querySelector('.p-right').appendChild(handle);
+      } else if (deleteMode) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'btn btn-del';
+        del.textContent = delConfirmId === item.id ? '확인' : '삭제';
+        del.addEventListener('click', e => {
+          e.stopPropagation();
+          if (delConfirmId === item.id) {
+            localStorage.removeItem(item.id);
+            delConfirmId = null;
+            render();
+          } else {
+            delConfirmId = item.id;
+            render();
+          }
+        });
+        row.querySelector('.p-right').appendChild(del);
+      }
+
+      row.addEventListener('click', () => {
+        if (reorderMode || deleteMode) return;
+        delConfirmId = null;
+        editingId = item.id;
+        saveName.value = item.name;
+        yInput.value = pb.y ? String(pb.y) : '';
+        mInput.value = pb.m ? String(pb.m) : '';
+        dInput.value = pb.d ? String(pb.d) : '';
+        calcCard.classList.add('open');
+        render();
+      });
+      peopleList.appendChild(row);
+    });
+  }
+
+  [yInput, mInput, dInput].forEach((el, idx) => {
+    el.addEventListener('input', () => {
+      el.value = el.value.replace(/\D/g, '');
+      if (idx === 0 && el.value.length === 4) mInput.focus();
+      if (idx === 1 && el.value.length === 2) dInput.focus();
+      render();
+    });
+  });
+
+  document.getElementById('clearInputsBtn').addEventListener('click', () => {
+    yInput.value = ''; mInput.value = ''; dInput.value = '';
+    yInput.focus();
+    render();
+  });
+
+  reorderBtn.addEventListener('click', () => {
+    reorderMode = !reorderMode;
+    if (reorderMode) {
+      deleteMode = false;
+      sortMode = 'custom';
+      localStorage.setItem('sort_mode', 'custom');
+    }
+    delConfirmId = null;
+    render();
+  });
+
+  deleteModeBtn.addEventListener('click', () => {
+    deleteMode = !deleteMode;
+    if (deleteMode) reorderMode = false;
+    delConfirmId = null;
+    render();
+  });
+
+  document.querySelectorAll('.sort-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      reorderMode = false;
+      deleteMode = false;
+      const nextSort = btn.dataset.sort;
+      if (nextSort === sortMode && nextSort !== 'custom') {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortMode = nextSort;
+        sortDir = 'asc';
+      }
+      localStorage.setItem('sort_mode', sortMode);
+      localStorage.setItem('sort_dir', sortDir);
+      delConfirmId = null;
+      render();
+    });
+  });
+
+  calcToggleBtn.addEventListener('click', () => {
+    if (editingId) {
+      editingId = null;
+      saveName.value = '';
+      calcCard.classList.add('open');
+    } else {
+      calcCard.classList.toggle('open');
+    }
+    if (calcCard.classList.contains('open')) yInput.focus();
+    render();
+  });
+  calcCloseBtn.addEventListener('click', () => {
+    editingId = null;
+    saveName.value = '';
+    calcCard.classList.remove('open');
+    render();
+  });
+
+  refToggle.addEventListener('click', () => refDrawer.classList.toggle('open'));
+  document.getElementById('refTodayBtn').addEventListener('click', () => { refInput.value = todayStr; render(); });
+  document.getElementById('refNextBtn').addEventListener('click', () => { refInput.value = `${now.getFullYear() + 1}-01-01`; render(); });
+  refInput.addEventListener('change', render);
+
+  saveBtn.addEventListener('click', () => {
+    const name = saveName.value.trim();
+    const p = parsePartial(yInput.value.trim(), mInput.value.trim(), dInput.value.trim());
+    const encoded = !p.error ? encodeBirth(p) : null;
+    if (!name || !encoded) {
+      toast.textContent = !name ? '이름을 적어주세요.' : (p.error || '출생연도나 월·일을 입력해 주세요.');
+      return;
+    }
+    const list = getPeopleList();
+    if (editingId) {
+      const existing = list.find(x => x.id === editingId);
+      const order = existing && typeof existing.order === 'number' ? existing.order : list.length;
+      localStorage.setItem(editingId, JSON.stringify({ name, birth: encoded, order }));
+      editingId = null;
+      saveName.value = '';
+      toast.textContent = `'${name}' 수정했어요!`;
+    } else {
+      localStorage.setItem('person:' + Date.now(), JSON.stringify({ name, birth: encoded, order: list.length }));
+      saveName.value = '';
+      toast.textContent = `'${name}' 목록에 추가했어요!`;
+    }
+    setTimeout(() => { toast.textContent = ''; }, 2000);
+    render();
+  });
+
+  refInput.value = todayStr;
+  render();
+
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+})();
+</script>
+</body>
+</html>
