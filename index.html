@@ -1603,6 +1603,42 @@
     accentSwatches.appendChild(b);
   });
   applyAccent(curAccent);
+  const PRESETS = [
+    { id: 'warm',    label: '웜 아이보리', bg: 'ivory', accent: 'coral' },
+    { id: 'forest',  label: '포레스트',   bg: 'sage',  accent: 'sage' },
+    { id: 'blossom', label: '블로썸',     bg: 'peach', accent: 'rose' },
+    { id: 'lav',     label: '라벤더',     bg: 'lav',   accent: 'periwinkle' },
+    { id: 'clean',   label: '클린 블루',  bg: 'white', accent: 'slate' },
+    { id: 'night',   label: '다크 모노',  bg: 'dark',  accent: 'charcoal' }
+  ];
+  const presetList = document.getElementById('presetList');
+  function syncPresetActive() {
+    const activeBg = curTheme || 'ivory';
+    presetList.querySelectorAll('.preset-chip').forEach(el => {
+      el.classList.toggle('active', el.dataset.bg === activeBg && el.dataset.accent === curAccent);
+    });
+  }
+  PRESETS.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'preset-chip';
+    b.dataset.bg = p.bg;
+    b.dataset.accent = p.accent;
+    const tObj = THEMES.find(x => x.id === p.bg);
+    const aObj = ACCENTS.find(x => x.id === p.accent);
+    b.innerHTML = `<span class="preset-dot" style="background:linear-gradient(135deg, ${tObj.bg} 50%, ${aObj.accent} 50%)"></span><span>${p.label}</span>`;
+    b.addEventListener('click', () => {
+      curTheme = p.bg;
+      curAccent = p.accent;
+      localStorage.setItem('bg_theme', p.bg);
+      localStorage.setItem('accent_theme', p.accent);
+      applyTheme(p.bg);
+      applyAccent(p.accent);
+      syncPresetActive();
+    });
+    presetList.appendChild(b);
+  });
+  syncPresetActive();
 
   render();
   if ('serviceWorker' in navigator) {
