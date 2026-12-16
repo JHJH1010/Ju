@@ -1166,7 +1166,7 @@
         </li>
         <li>
           <strong>4. 기준 날짜 &amp; 설정 메뉴</strong>
-          위쪽 <b>오늘 ▾</b>으로 다른 날짜 기준 나이를 미리 볼 수 있고, 오른쪽 <b>☰</b> 메뉴에서 <b>보관함</b>(목록 분리)과 <b>테마</b>(프리셋·배경색·강조색)를 바꿀 수 있어요.
+          위쪽 <b>오늘 ▾</b>으로 다른 날짜 기준 나이를 미리 볼 수 있고, 오른쪽 <b>☰</b> 메뉴에서 <b>보관함</b>을 만들면 사람 줄을 눌러 열린 수정 창에서 원하는 보관함으로 바로 옮길 수 있어요. 기본 <b>전체 목록</b>에서는 모든 보관함의 사람이 함께 보입니다.
         </li>
         <li>
           <strong>5. 앱 잠금</strong>
@@ -2094,6 +2094,7 @@
     return localStorage.getItem('active_list_id') || 'default';
   }
   function renderVaults() {
+    if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
     const meta = getVaultMeta();
     const curId = getActiveVaultId();
     const curObj = meta.find(x => x.id === curId) || meta[0];
@@ -2122,6 +2123,26 @@
       if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
           calcCard.classList.remove('open');
         
+
+  syncPersonVaultSelect(getActiveVaultId());
+  renderVaults();
+          render();
+        });
+        row.appendChild(del);
+      }
+      row.addEventListener('click', () => {
+        localStorage.setItem('active_list_id', v.id);
+        editingId = null;
+      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
+        calcCard.classList.remove('open');
+        renderVaults();
+        render();
+        closeDrawer();
+      });
+      vaultListEl.appendChild(row);
+    });
+  }
+
   const personVaultSelect = document.getElementById('personVaultSelect');
   const personVaultRow = document.getElementById('personVaultRow');
   function syncPersonVaultSelect(selectedVid) {
@@ -2189,23 +2210,6 @@
   }
 
   syncPersonVaultSelect(getActiveVaultId());
-  renderVaults();
-          render();
-        });
-        row.appendChild(del);
-      }
-      row.addEventListener('click', () => {
-        localStorage.setItem('active_list_id', v.id);
-        editingId = null;
-      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
-        calcCard.classList.remove('open');
-        renderVaults();
-        render();
-        closeDrawer();
-      });
-      vaultListEl.appendChild(row);
-    });
-  }
   addVaultBtn.addEventListener('click', () => {
     const name = newVaultName.value.trim();
     if (!name) return;
