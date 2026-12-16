@@ -2068,7 +2068,39 @@
           if (getActiveVaultId() === v.id) localStorage.setItem('active_list_id', 'default');
           editingId = null;
           calcCard.classList.remove('open');
-          const solarBtn = document.getElementById('solarBtn');
+          renderVaults();
+          render();
+        });
+        row.appendChild(del);
+      }
+      row.addEventListener('click', () => {
+        localStorage.setItem('active_list_id', v.id);
+        editingId = null;
+        calcCard.classList.remove('open');
+        renderVaults();
+        render();
+        closeDrawer();
+      });
+      vaultListEl.appendChild(row);
+    });
+  }
+  addVaultBtn.addEventListener('click', () => {
+    const name = newVaultName.value.trim();
+    if (!name) return;
+    const meta = getVaultMeta();
+    const id = 'v_' + Date.now();
+    meta.push({ id, name });
+    saveVaultMeta(meta);
+    localStorage.setItem('list_data:' + id, '[]');
+    localStorage.setItem('active_list_id', id);
+    newVaultName.value = '';
+    editingId = null;
+    calcCard.classList.remove('open');
+    renderVaults();
+    render();
+    closeDrawer();
+  });
+  const solarBtn = document.getElementById('solarBtn');
   const lunarBtn = document.getElementById('lunarBtn');
   function syncLunarButtons() {
     solarBtn.classList.toggle('active', !isLunarMode);
@@ -2157,38 +2189,6 @@
     reader.readAsText(file);
   });
 
-  renderVaults();
-          render();
-        });
-        row.appendChild(del);
-      }
-      row.addEventListener('click', () => {
-        localStorage.setItem('active_list_id', v.id);
-        editingId = null;
-        calcCard.classList.remove('open');
-        renderVaults();
-        render();
-        closeDrawer();
-      });
-      vaultListEl.appendChild(row);
-    });
-  }
-  addVaultBtn.addEventListener('click', () => {
-    const name = newVaultName.value.trim();
-    if (!name) return;
-    const meta = getVaultMeta();
-    const id = 'v_' + Date.now();
-    meta.push({ id, name });
-    saveVaultMeta(meta);
-    localStorage.setItem('list_data:' + id, '[]');
-    localStorage.setItem('active_list_id', id);
-    newVaultName.value = '';
-    editingId = null;
-    calcCard.classList.remove('open');
-    renderVaults();
-    render();
-    closeDrawer();
-  });
   renderVaults();
 
   render();
