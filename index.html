@@ -1615,6 +1615,184 @@
     render();
   });
 
+  function render() {
+    const activeEl = document.activeElement;
+    const activeInCalc = activeEl && calcCard.contains(activeEl) ? activeEl : null;
+    const selStart = activeInCalc && typeof activeInCalc.selectionStart === 'number' ? activeInCalc.selectionStart : null;
+    const r = parseRef(refInput.value);
+    refToggle.textContent = (refInput.value === todayStr ? '오늘 ▾' : `${refInput.value.replace(/-/g, ".")} ▾`);
+    calcTitle.textContent = editingId ? '✏️ 정보 수정' : '🧮 나이 계산기';
+    pinToggleBtn.style.display = editingId ? 'inline-block' : 'none';
+    pinToggleBtn.classList.toggle('active', editingPinned);
+    pinToggleBtn.textContent = editingPinned ? '📌 고정됨' : '📌 상단 고정';
+    saveBtn.style.display = editingId ? 'none' : 'inline-block';
+    reorderBtn.classList.toggle('active', reorderMode);
+    reorderBtn.textContent = reorderMode ? '완료' : '순서';
+    deleteModeBtn.classList.toggle('active', deleteMode);
+    deleteModeBtn.textContent = deleteMode ? '완료' : '삭제';
+    document.querySelectorAll('.sort-chip').forEach(btn => {
+      const s = btn.dataset.sort;
+      const isAct = !reorderMode && !deleteMode && s === sortMode;
+      btn.classList.toggle('active', isAct);
+      if (s === 'dday') btn.textContent = isAct ? `D-day ${sortDir === 'asc' ? '↑' : '↓'}` : 'D-day';
+      if (s === 'year') btn.textContent = isAct ? `태어난 연도순 ${sortDir === 'asc' ? '↑' : '↓'}` : '태어난 연도순';
+      if (s === 'bday') btn.textContent = isAct ? `생일 날짜순 ${sortDir === 'asc' ? '↑' : '↓'}` : '생일 날짜순';
+    });
+
+    const yVal = yInput.value.replace(/\D/g, '');
+    const mVal = mInput.value.replace(/\D/g, '');
+    const dVal = dInput.value.replace(/\D/g, '');
+    const p = parsePartial(yVal, mVal, dVal);
+
+    if (p.error) {
+      document.getElementById('manAge').textContent = '-';
+      document.getElementById('korAge').textContent = '-';
+      document.getElementById('yrAge').textContent = '-';
+      document.getElementById('summaryLine').textContent = p.error;
+    } else if (!p.y && !(p.m && p.d)) {
+      document.getElementById('manAge').textContent = '-';
+      document.getElementById('korAge').textContent = '-';
+      document.getElementById('yrAge').textContent = '-';
+      document.getElementById('summaryLine').textContent = '출생연도(4자리)나 월·일을 입력해 주세요.';
+    } else if (r) {
+      p.lunar = isLunarMode;
+    const res = calcPartial(p, r);
+      if (res.future) {
+        document.getElementById('manAge').textContent = '-';
+        document.getElementById('korAge').textContent = '-';
+        document.getElementById('yrAge').textContent = '-';
+        document.getElementById('summaryLine').textContent = '기준 날짜가 출생연도보다 앞서요.';
+      } else {
+        document.getElementById('manAge').innerHTML = res.manText === '-' ? '-' : `${res.manText}<span>세</span>`;
+        document.getElementById('manSub').textContent = res.manSub;
+        document.getElementById('korAge').innerHTML = res.korText === '-' ? '-' : `${res.korText}<span>세</span>`;
+        document.getElementById('yrAge').innerHTML = res.yrText === '-' ? '-' : `${res.yrText}<span>세</span>`;
+
+        const parts = [];
+        if (p.y) parts.push(`${p.y}년생 · ${ZODIAC[p.y % 12]}`);
+        if (res.dday !== null) parts.push(`다음 생일 <b>${res.dday === 0 ? 'D-Day!' : 'D-' + res.dday}</b>`);
+        document.getElementById('summaryLine').innerHTML = parts.join(' · ') || '일부 정보 기준';
+      }
+    }
+
+    const curEncoded = !p.error ? encodeBirth(p) : null;
+    const allList = getPeopleList();
+    if (!bdayAlertDismissed) {
+      const soon = allList
+        .map(it => ({ name: it.name, dday: calcPartial(decodeBirth(it.birth), r).dday }))
+        .filter(x => x.dday !== null && x.dday <= 7)
+        .sort((a, b) => a.dday - b.dday);
+      if (soon.length) {
+        bdayAlertText.textContent = soon.map(x => x.dday === 0 ? `🎂 오늘 생일: ${x.name}` : `🔔 ${x.name} (D-${x.dday})`).join(' · ');
+        bdayAlertBanner.classList.add('open');
+      } else {
+        bdayAlertBanner.classList.remove('open');
+      }
+    }
+    const list = searchQuery ? allList.filter(it => it.name.toLowerCase().includes(searchQuery)) : allList;
+    countTxt.textContent = (deleteMode && pendingDeletes.size > 0) ? `${list.length}명 (${pendingDeletes.size}명 삭제 예정)` : `${list.length}명`;
+    peopleList.innerHTML = '';
+
+    list.forEach((item, idx) => {
+      const pb = decodeBirth(item.birth);
+      const pr = r ? calcPartial(pb, r) : null;
+      const row = document.createElement('div');
+      row.dataset.id = item.id;
+      const isPendingDel = deleteMode && pendingDeletes.has(item.id);
+      row.className = 'p-row' + (isPendingDel ? ' pending-del' : '') + (!reorderMode && !deleteMode && calcCard.classList.contains('open') && editingId === item.id ? ' active' : '');
+      const ddayStr = pr && pr.dday !== null ? (pr.dday === 0 ? '🎉 오늘' : `D-${pr.dday}`) : '';
+
+      let rightHtml = '<span>-</span>';
+      if (pr && !pr.future) {
+        if (pr.manText !== '-') {
+          rightHtml =
+            `<div class="age-line"><span class="k">한국 나이</span><span class="v">${pr.korText}세</span></div>` +
+            `<div class="age-line"><span class="k">연 나이</span><span class="v">${pr.yrText}세</span></div>` +
+            `<div class="age-line man"><span class="k">만 나이</span><span class="v">${pr.manText}세</span></div>`;
+        } else if (pr.dday !== null) {
+          rightHtml = `<b>${pr.dday === 0 ? '🎉 생일' : 'D-' + pr.dday}</b><span>연도 미상</span>`;
+        }
+      }
+
+      const bp = formatBirthParts(item.birth, r);
+      row.innerHTML = `
+        <div class="p-left">
+          <div class="p-name-line">
+            <span class="p-name">${(item.pinned !== undefined ? item.pinned : (false)) ? '📌 ' : ''}${esc(item.name)}</span>
+          </div>
+          <div class="p-date">${bp.date}</div>
+          ${bp.zodiac ? `<div class="p-zodiac">${bp.zodiac}</div>` : ''}
+        </div>
+        ${ddayStr ? `<span class="p-dday">${ddayStr}</span>` : '<span></span>'}
+        <div class="p-right">
+          <div class="p-ages">${rightHtml}</div>
+        </div>
+      `;
+
+      const isPinned = !!item.pinned;
+      if (reorderMode && !isPinned) {
+        const handle = document.createElement('span');
+        handle.className = 'drag-handle';
+        handle.textContent = '≡';
+        handle.setAttribute('aria-label', '드래그해서 순서 변경');
+        handle.addEventListener('pointerdown', e => startDrag(e, row, idx));
+        row.querySelector('.p-right').appendChild(handle);
+      } else if (deleteMode && !item.builtInDefault && item.id !== 'person:__me__') {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'btn btn-del';
+        del.textContent = isPendingDel ? '취소' : '삭제';
+        del.addEventListener('click', e => {
+          e.stopPropagation();
+          if (pendingDeletes.has(item.id)) pendingDeletes.delete(item.id);
+          else pendingDeletes.add(item.id);
+          render();
+        });
+        row.querySelector('.p-right').appendChild(del);
+      }
+
+      row.addEventListener('click', () => {
+        if (reorderMode || deleteMode) return;
+                if (calcCard.classList.contains('open') && editingId === item.id) {
+          editingId = null;
+      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
+          saveName.value = '';
+          calcCard.classList.remove('open');
+          render();
+          return;
+        }
+        editingId = item.id;
+        if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(Array.isArray(item.vaults) ? item.vaults : []);
+        editingPinned = item.pinned !== undefined ? !!item.pinned : (false);
+        saveName.value = item.name;
+        yInput.value = pb.y ? String(pb.y) : '';
+        mInput.value = pb.m ? String(pb.m) : '';
+        dInput.value = pb.d ? String(pb.d) : '';
+        isLunarMode = !!pb.lunar;
+        if (typeof syncLunarButtons === 'function') syncLunarButtons();
+        calcCard.classList.add('open');
+        render();
+      });
+      peopleList.appendChild(row);
+      if (calcCard.classList.contains('open') && editingId === item.id) {
+        calcCard.classList.add('inline-edit');
+        peopleList.appendChild(calcCard);
+      }
+    });
+    if (activeInCalc && document.activeElement !== activeInCalc) {
+      activeInCalc.focus({ preventScroll: true });
+      if (selStart !== null && typeof activeInCalc.setSelectionRange === 'function') {
+        try { activeInCalc.setSelectionRange(selStart, selStart); } catch (e) {}
+      }
+    }
+    if (!editingId || !calcCard.classList.contains('open')) {
+      calcCard.classList.remove('inline-edit');
+      if (calcCard.parentElement !== wrapEl || calcCard.nextElementSibling !== listCard) {
+        wrapEl.insertBefore(calcCard, listCard);
+      }
+    }
+  }
+
   deleteModeBtn.addEventListener('click', () => {
     if (deleteMode) {
       if (pendingDeletes.size > 0) {
