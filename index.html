@@ -921,7 +921,7 @@
   const calcTitle = document.getElementById('calcTitle');
   const pinToggleBtn = document.getElementById('pinToggleBtn');
   const toast = document.getElementById('toast');
-  let delConfirmId = null;
+  let pendingDeletes = new Set();
   let editingId = null;
   let editingPinned = false;
   let reorderMode = false;
@@ -1102,7 +1102,7 @@
   }
 
   function movePerson(index, delta) {
-    const list = getPeopleList();
+    const list = getPeopleList().filter(x => !pendingDeletes.has(x.id));
     const target = index + delta;
     if (index < 0 || target < 0 || target >= list.length) return;
     if (list[index].pinned !== list[target].pinned) return;
@@ -1281,25 +1281,18 @@
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'btn btn-del';
-        del.textContent = delConfirmId === item.id ? '확인' : '삭제';
+        del.textContent = '삭제';
         del.addEventListener('click', e => {
           e.stopPropagation();
-          if (delConfirmId === item.id) {
-            if (getActiveVaultId() === 'default') localStorage.removeItem(item.id); else saveCustomList(getPeopleList().filter(x => x.id !== item.id));
-            delConfirmId = null;
-            render();
-          } else {
-            delConfirmId = item.id;
-            render();
-          }
+          pendingDeletes.add(item.id);
+          render();
         });
         row.querySelector('.p-right').appendChild(del);
       }
 
       row.addEventListener('click', () => {
         if (reorderMode || deleteMode) return;
-        delConfirmId = null;
-        if (calcCard.classList.contains('open') && editingId === item.id) {
+                if (calcCard.classList.contains('open') && editingId === item.id) {
           editingId = null;
           saveName.value = '';
           calcCard.classList.remove('open');
@@ -1323,7 +1316,9 @@
     });
     if (!editingId || !calcCard.classList.contains('open')) {
       calcCard.classList.remove('inline-edit');
-      wrapEl.insertBefore(calcCard, listCard);
+      if (calcCard.parentElement !== wrapEl || calcCard.nextElementSibling !== listCard) {
+        wrapEl.insertBefore(calcCard, listCard);
+      }
     }
   }
 
@@ -1344,20 +1339,30 @@
 
   reorderBtn.addEventListener('click', () => {
     reorderMode = !reorderMode;
-    const isPinned = !!item.pinned;
-      if (reorderMode && !isPinned) {
+    if (reorderMode) {
       deleteMode = false;
       sortMode = 'custom';
       localStorage.setItem('sort_mode', 'custom');
     }
-    delConfirmId = null;
-    render();
+        render();
   });
 
   deleteModeBtn.addEventListener('click', () => {
-    deleteMode = !deleteMode;
-    if (deleteMode) reorderMode = false;
-    delConfirmId = null;
+    if (deleteMode) {
+      if (pendingDeletes.size > 0) {
+        if (getActiveVaultId() === 'default') {
+          pendingDeletes.forEach(id => localStorage.removeItem(id));
+        } else {
+          saveCustomList(getPeopleList().filter(x => !pendingDeletes.has(x.id)));
+        }
+        pendingDeletes.clear();
+      }
+      deleteMode = false;
+    } else {
+      pendingDeletes.clear();
+      deleteMode = true;
+      reorderMode = false;
+    }
     render();
   });
 
@@ -1374,8 +1379,7 @@
       }
       localStorage.setItem('sort_mode', sortMode);
       localStorage.setItem('sort_dir', sortDir);
-      delConfirmId = null;
-      render();
+            render();
     });
   });
 
