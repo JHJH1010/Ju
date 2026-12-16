@@ -1,4 +1,4 @@
-const CACHE_NAME = 'age-calendar-v3';
+const CACHE_NAME = 'age-calendar-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -32,7 +32,7 @@ self.addEventListener('fetch', event => {
   const isHtml = request.mode === 'navigate' || request.url.endsWith('/') || request.url.endsWith('/index.html');
   if (isHtml) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then(response => {
           if (response && response.ok && request.url.startsWith(self.location.origin)) {
             const copy = response.clone();
@@ -48,7 +48,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(request).then(cached => {
       if (cached) return cached;
-      return fetch(request)
+      return fetch(request, { cache: 'no-store' })
         .then(response => {
           if (response && response.ok && request.url.startsWith(self.location.origin)) {
             const copy = response.clone();
