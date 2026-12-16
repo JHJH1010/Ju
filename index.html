@@ -852,31 +852,16 @@
   </div>
 
   <div class="drawer-item">
-    <button type="button" class="drawer-trigger" data-panel="panelPreset">
-      <span>테마 프리셋</span>
+    <button type="button" class="drawer-trigger" data-panel="panelTheme">
+      <span>테마</span>
       <span style="color:var(--text-muted);font-size:12px;">▾</span>
     </button>
-    <div class="drawer-panel open" id="panelPreset">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;" id="presetList"></div>
-    </div>
-  </div>
-
-  <div class="drawer-item">
-    <button type="button" class="drawer-trigger" data-panel="panelBg">
-      <span>배경색</span>
-      <span style="color:var(--text-muted);font-size:12px;">▾</span>
-    </button>
-    <div class="drawer-panel open" id="panelBg">
-      <div class="theme-swatches" id="themeSwatches"></div>
-    </div>
-  </div>
-
-  <div class="drawer-item">
-    <button type="button" class="drawer-trigger" data-panel="panelAccent">
-      <span>강조색</span>
-      <span style="color:var(--text-muted);font-size:12px;">▾</span>
-    </button>
-    <div class="drawer-panel open" id="panelAccent">
+    <div class="drawer-panel open" id="panelTheme">
+      <div style="font-size:11.5px;color:var(--text-muted);font-weight:700;margin-bottom:6px;">프리셋</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;" id="presetList"></div>
+      <div style="font-size:11.5px;color:var(--text-muted);font-weight:700;margin-bottom:6px;">배경색</div>
+      <div class="theme-swatches" id="themeSwatches" style="margin-bottom:12px;"></div>
+      <div style="font-size:11.5px;color:var(--text-muted);font-weight:700;margin-bottom:6px;">강조색</div>
       <div class="theme-swatches" id="accentSwatches"></div>
     </div>
   </div>
