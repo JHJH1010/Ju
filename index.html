@@ -191,6 +191,36 @@
     gap: 6px;
     line-height: 1.2;
   }
+  .vault-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    flex: 1;
+  }
+  .vault-chip {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .vault-chip.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .vault-move-toast {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--teal);
+    margin: -4px 0 8px 0;
+    min-height: 0;
+    display: none;
+  }
+  .vault-move-toast.show { display: block; }
   .v-tag {
     display: inline-block;
     font-size: 10.5px;
@@ -1031,10 +1061,11 @@
       <button type="button" class="btn btn-primary" id="saveBtn">저장</button>
     </div>
 
-    <div id="personVaultRow" style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
-      <span style="font-size:12px;color:var(--text-muted);font-weight:700;white-space:nowrap;">보관함</span>
-      <select id="personVaultSelect" style="flex:1;height:32px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);padding:0 10px;font-size:12.5px;font-weight:600;outline:none;"></select>
+    <div id="personVaultRow" style="display:none;align-items:flex-start;gap:8px;margin-bottom:8px;">
+      <span style="font-size:12px;color:var(--text-muted);font-weight:700;white-space:nowrap;padding-top:5px;">보관함</span>
+      <div class="vault-chips" id="personVaultChips"></div>
     </div>
+    <div id="vaultMoveToast" class="vault-move-toast"></div>
     <div class="ymd-grid">
       <div class="ymd-field">
         <label for="yInput">출생연도 (필수)</label>
@@ -1166,7 +1197,7 @@
         </li>
         <li>
           <strong>4. 기준 날짜 &amp; 설정 메뉴</strong>
-          위쪽 <b>오늘 ▾</b>으로 다른 날짜 기준 나이를 미리 볼 수 있고, 오른쪽 <b>☰</b> 메뉴에서 <b>보관함</b>을 만들면 사람 줄을 눌러 열린 수정 창에서 원하는 보관함으로 바로 옮길 수 있어요. 기본 <b>전체 목록</b>에서는 모든 보관함의 사람이 함께 보입니다.
+          위쪽 <b>오늘 ▾</b>으로 다른 날짜 기준 나이를 미리 볼 수 있고, 오른쪽 <b>☰</b> 메뉴에서 <b>보관함</b>을 만들면 사람 줄을 눌러 열린 수정 창에서 원하는 보관함 버튼을 여러 개 눌러 동시에 넣거나 뺄 수 있어요. 기본 <b>전체 목록</b>에서는 모든 보관함의 사람이 함께 보입니다.
         </li>
         <li>
           <strong>5. 앱 잠금</strong>
@@ -1381,15 +1412,58 @@
     const vid = getActiveVaultId();
     if (vid !== 'default') localStorage.setItem('list_data:' + vid, JSON.stringify(arr));
   }
-  function getPeopleList() {
-    const vid = getActiveVaultId();
-    const out = [];
-    if (vid !== 'default') {
+  function migrateLegacyVaults() {
+    const metas = getVaultMeta();
+    metas.forEach(vm => {
+      if (vm.id === 'default') return;
+      const raw = localStorage.getItem('list_data:' + vm.id);
+      if (!raw) return;
       try {
-        const arr = JSON.parse(localStorage.getItem('list_data:' + vid) || '[]');
-        if (Array.isArray(arr)) out.push(...arr.map(x => ({ ...x, _vaultId: vid })));
-      } catch (e) {}
-      out.sort((a, b) => {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) {
+          arr.forEach(it => {
+            if (!it || !it.name || !it.birth) return;
+            const nid = 'person:' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+            localStorage.setItem(nid, JSON.stringify({
+              name: it.name,
+              birth: it.birth,
+              order: it.order ?? Date.now(),
+              pinned: !!it.pinned,
+              vaults: [vm.id]
+            }));
+          });
+        }
+        localStorage.removeItem('list_data:' + vm.id);
+      } catch (_) {}
+    });
+  }
+  function getPeopleList() {
+    migrateLegacyVaults();
+    const vid = getActiveVaultId();
+    const metas = getVaultMeta();
+    const vMap = {};
+    metas.forEach(m => { if (m.id !== 'default') vMap[m.id] = m.name; });
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('person:')) {
+        try {
+          const v = JSON.parse(localStorage.getItem(k));
+          if (v && v.name && v.birth) {
+            const vs = Array.isArray(v.vaults) ? v.vaults.filter(id => vMap[id]) : [];
+            if (vid === 'default' || vs.includes(vid)) {
+              out.push({
+                id: k,
+                ...v,
+                vaults: vs,
+                _vaultName: vs.map(id => vMap[id]).join(' · ')
+              });
+            }
+          }
+        } catch (_) {}
+      }
+    }
+    out.sort((a, b) => {
         const aPin = !!a.pinned;
         const bPin = !!b.pinned;
         if (aPin && !bPin) return -1;
@@ -1469,7 +1543,7 @@
     list[index] = list[target];
     list[target] = tmp;
     list.forEach((item, idx) => {
-      const payload = { name: item.name, birth: item.birth, order: idx };
+      const payload = { name: item.name, birth: item.birth, order: idx, pinned: !!item.pinned, vaults: Array.isArray(item.vaults) ? item.vaults : [] };
       localStorage.setItem(item.id, JSON.stringify(payload));
     });
     render();
@@ -1548,231 +1622,16 @@
     const list = getPeopleList();
     const existing = list.find(x => x.id === editingId);
     const order = existing && typeof existing.order === 'number' ? existing.order : (editingId === 'person:__me__' ? -1 : list.length);
-    let targetVid = getActiveVaultId();
-    if (editingId.startsWith('person:')) {
-      targetVid = 'default';
-    } else {
-      for (const vm of getVaultMeta()) {
-        if (vm.id === 'default') continue;
-        try {
-          const arr = JSON.parse(localStorage.getItem('list_data:' + vm.id) || '[]');
-          if (arr.some(x => x.id === editingId)) { targetVid = vm.id; break; }
-        } catch (_) {}
-      }
-    }
-    if (targetVid === 'default') {
-      localStorage.setItem(editingId, JSON.stringify({ name, birth: encoded, order, pinned: editingPinned }));
-    } else {
-      saveCustomList(list.map(x => x.id === editingId ? { id: editingId, name, birth: encoded, order, pinned: editingPinned } : x));
-    }
-  }
-
-  function render() {
-    const activeEl = document.activeElement;
-    const activeInCalc = activeEl && calcCard.contains(activeEl) ? activeEl : null;
-    const selStart = activeInCalc && typeof activeInCalc.selectionStart === 'number' ? activeInCalc.selectionStart : null;
-    const r = parseRef(refInput.value);
-    refToggle.textContent = (refInput.value === todayStr ? '오늘 ▾' : `${refInput.value.replace(/-/g, ".")} ▾`);
-    calcTitle.textContent = editingId ? '✏️ 정보 수정' : '🧮 나이 계산기';
-    pinToggleBtn.style.display = editingId ? 'inline-block' : 'none';
-    pinToggleBtn.classList.toggle('active', editingPinned);
-    pinToggleBtn.textContent = editingPinned ? '📌 고정됨' : '📌 상단 고정';
-    saveBtn.style.display = editingId ? 'none' : 'inline-block';
-    reorderBtn.classList.toggle('active', reorderMode);
-    reorderBtn.textContent = reorderMode ? '완료' : '순서';
-    deleteModeBtn.classList.toggle('active', deleteMode);
-    deleteModeBtn.textContent = deleteMode ? '완료' : '삭제';
-    document.querySelectorAll('.sort-chip').forEach(btn => {
-      const s = btn.dataset.sort;
-      const isAct = !reorderMode && !deleteMode && s === sortMode;
-      btn.classList.toggle('active', isAct);
-      if (s === 'dday') btn.textContent = isAct ? `D-day ${sortDir === 'asc' ? '↑' : '↓'}` : 'D-day';
-      if (s === 'year') btn.textContent = isAct ? `태어난 연도순 ${sortDir === 'asc' ? '↑' : '↓'}` : '태어난 연도순';
-      if (s === 'bday') btn.textContent = isAct ? `생일 날짜순 ${sortDir === 'asc' ? '↑' : '↓'}` : '생일 날짜순';
-    });
-
-    const yVal = yInput.value.replace(/\D/g, '');
-    const mVal = mInput.value.replace(/\D/g, '');
-    const dVal = dInput.value.replace(/\D/g, '');
-    const p = parsePartial(yVal, mVal, dVal);
-
-    if (p.error) {
-      document.getElementById('manAge').textContent = '-';
-      document.getElementById('korAge').textContent = '-';
-      document.getElementById('yrAge').textContent = '-';
-      document.getElementById('summaryLine').textContent = p.error;
-    } else if (!p.y && !(p.m && p.d)) {
-      document.getElementById('manAge').textContent = '-';
-      document.getElementById('korAge').textContent = '-';
-      document.getElementById('yrAge').textContent = '-';
-      document.getElementById('summaryLine').textContent = '출생연도(4자리)나 월·일을 입력해 주세요.';
-    } else if (r) {
-      p.lunar = isLunarMode;
-    const res = calcPartial(p, r);
-      if (res.future) {
-        document.getElementById('manAge').textContent = '-';
-        document.getElementById('korAge').textContent = '-';
-        document.getElementById('yrAge').textContent = '-';
-        document.getElementById('summaryLine').textContent = '기준 날짜가 출생연도보다 앞서요.';
-      } else {
-        document.getElementById('manAge').innerHTML = res.manText === '-' ? '-' : `${res.manText}<span>세</span>`;
-        document.getElementById('manSub').textContent = res.manSub;
-        document.getElementById('korAge').innerHTML = res.korText === '-' ? '-' : `${res.korText}<span>세</span>`;
-        document.getElementById('yrAge').innerHTML = res.yrText === '-' ? '-' : `${res.yrText}<span>세</span>`;
-
-        const parts = [];
-        if (p.y) parts.push(`${p.y}년생 · ${ZODIAC[p.y % 12]}`);
-        if (res.dday !== null) parts.push(`다음 생일 <b>${res.dday === 0 ? 'D-Day!' : 'D-' + res.dday}</b>`);
-        document.getElementById('summaryLine').innerHTML = parts.join(' · ') || '일부 정보 기준';
-      }
-    }
-
-    const curEncoded = !p.error ? encodeBirth(p) : null;
-    const allList = getPeopleList();
-    if (!bdayAlertDismissed) {
-      const soon = allList
-        .map(it => ({ name: it.name, dday: calcPartial(decodeBirth(it.birth), r).dday }))
-        .filter(x => x.dday !== null && x.dday <= 7)
-        .sort((a, b) => a.dday - b.dday);
-      if (soon.length) {
-        bdayAlertText.textContent = soon.map(x => x.dday === 0 ? `🎂 오늘 생일: ${x.name}` : `🔔 ${x.name} (D-${x.dday})`).join(' · ');
-        bdayAlertBanner.classList.add('open');
-      } else {
-        bdayAlertBanner.classList.remove('open');
-      }
-    }
-    const list = searchQuery ? allList.filter(it => it.name.toLowerCase().includes(searchQuery)) : allList;
-    countTxt.textContent = (deleteMode && pendingDeletes.size > 0) ? `${list.length}명 (${pendingDeletes.size}명 삭제 예정)` : `${list.length}명`;
-    peopleList.innerHTML = '';
-
-    list.forEach((item, idx) => {
-      const pb = decodeBirth(item.birth);
-      const pr = r ? calcPartial(pb, r) : null;
-      const row = document.createElement('div');
-      row.dataset.id = item.id;
-      const isPendingDel = deleteMode && pendingDeletes.has(item.id);
-      row.className = 'p-row' + (isPendingDel ? ' pending-del' : '') + (!reorderMode && !deleteMode && calcCard.classList.contains('open') && editingId === item.id ? ' active' : '');
-      const ddayStr = pr && pr.dday !== null ? (pr.dday === 0 ? '🎉 오늘' : `D-${pr.dday}`) : '';
-
-      let rightHtml = '<span>-</span>';
-      if (pr && !pr.future) {
-        if (pr.manText !== '-') {
-          rightHtml =
-            `<div class="age-line"><span class="k">한국 나이</span><span class="v">${pr.korText}세</span></div>` +
-            `<div class="age-line"><span class="k">연 나이</span><span class="v">${pr.yrText}세</span></div>` +
-            `<div class="age-line man"><span class="k">만 나이</span><span class="v">${pr.manText}세</span></div>`;
-        } else if (pr.dday !== null) {
-          rightHtml = `<b>${pr.dday === 0 ? '🎉 생일' : 'D-' + pr.dday}</b><span>연도 미상</span>`;
-        }
-      }
-
-      const bp = formatBirthParts(item.birth, r);
-      row.innerHTML = `
-        <div class="p-left">
-          <div class="p-name-line">
-            <span class="p-name">${(item.pinned !== undefined ? item.pinned : (false)) ? '📌 ' : ''}${esc(item.name)}</span>
-          </div>
-          <div class="p-date">${bp.date}</div>
-          ${bp.zodiac ? `<div class="p-zodiac">${bp.zodiac}</div>` : ''}
-        </div>
-        ${ddayStr ? `<span class="p-dday">${ddayStr}</span>` : '<span></span>'}
-        <div class="p-right">
-          <div class="p-ages">${rightHtml}</div>
-        </div>
-      `;
-
-      const isPinned = !!item.pinned;
-      if (reorderMode && !isPinned) {
-        const handle = document.createElement('span');
-        handle.className = 'drag-handle';
-        handle.textContent = '≡';
-        handle.setAttribute('aria-label', '드래그해서 순서 변경');
-        handle.addEventListener('pointerdown', e => startDrag(e, row, idx));
-        row.querySelector('.p-right').appendChild(handle);
-      } else if (deleteMode && !item.builtInDefault && item.id !== 'person:__me__') {
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'btn btn-del';
-        del.textContent = isPendingDel ? '취소' : '삭제';
-        del.addEventListener('click', e => {
-          e.stopPropagation();
-          if (pendingDeletes.has(item.id)) pendingDeletes.delete(item.id);
-          else pendingDeletes.add(item.id);
-          render();
-        });
-        row.querySelector('.p-right').appendChild(del);
-      }
-
-      row.addEventListener('click', () => {
-        if (reorderMode || deleteMode) return;
-                if (calcCard.classList.contains('open') && editingId === item.id) {
-          editingId = null;
-      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
-          saveName.value = '';
-          calcCard.classList.remove('open');
-          render();
-          return;
-        }
-        editingId = item.id;
-        if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(item._vaultId || getActiveVaultId());
-        editingPinned = item.pinned !== undefined ? !!item.pinned : (false);
-        saveName.value = item.name;
-        yInput.value = pb.y ? String(pb.y) : '';
-        mInput.value = pb.m ? String(pb.m) : '';
-        dInput.value = pb.d ? String(pb.d) : '';
-        isLunarMode = !!pb.lunar;
-        if (typeof syncLunarButtons === 'function') syncLunarButtons();
-        calcCard.classList.add('open');
-        render();
-      });
-      peopleList.appendChild(row);
-      if (calcCard.classList.contains('open') && editingId === item.id) {
-        calcCard.classList.add('inline-edit');
-        peopleList.appendChild(calcCard);
-      }
-    });
-    if (activeInCalc && document.activeElement !== activeInCalc) {
-      activeInCalc.focus({ preventScroll: true });
-      if (selStart !== null && typeof activeInCalc.setSelectionRange === 'function') {
-        try { activeInCalc.setSelectionRange(selStart, selStart); } catch (e) {}
-      }
-    }
-    if (!editingId || !calcCard.classList.contains('open')) {
-      calcCard.classList.remove('inline-edit');
-      if (calcCard.parentElement !== wrapEl || calcCard.nextElementSibling !== listCard) {
-        wrapEl.insertBefore(calcCard, listCard);
-      }
-    }
-  }
-
-  [yInput, mInput, dInput].forEach((el, idx) => {
-    el.addEventListener('input', () => {
-      el.value = el.value.replace(/\D/g, '');
-      if (idx === 0 && el.value.length === 4) mInput.focus();
-      if (idx === 1 && el.value.length === 2) dInput.focus();
-      autoSaveEditing();
-      render();
-    });
-  });
-
-  document.getElementById('clearInputsBtn').addEventListener('click', () => {
-    yInput.value = ''; mInput.value = ''; dInput.value = '';
-    yInput.focus();
-    render();
-  });
-
-  reorderBtn.addEventListener('click', () => {
-    reorderMode = !reorderMode;
-    if (reorderMode) {
-      deleteMode = false;
-      pendingDeletes.clear();
-      editingId = null;
-      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
-      saveName.value = '';
-      calcCard.classList.remove('open');
-      sortMode = 'custom';
-      localStorage.setItem('sort_mode', 'custom');
-    }
+    try {
+      const prev = JSON.parse(localStorage.getItem(editingId) || '{}');
+      localStorage.setItem(editingId, JSON.stringify({
+        name,
+        birth: encoded,
+        order: prev.order ?? Date.now(),
+        pinned: editingPinned,
+        vaults: Array.isArray(prev.vaults) ? prev.vaults : []
+      }));
+    } catch (_) {}
         render();
   });
 
@@ -1792,7 +1651,7 @@
       deleteMode = true;
       reorderMode = false;
       editingId = null;
-      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
+      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
       saveName.value = '';
       calcCard.classList.remove('open');
     }
@@ -1821,7 +1680,7 @@
     if (!calcCard.classList.contains('open')) { isLunarMode = false; syncLunarButtons(); }
     if (editingId) {
       editingId = null;
-      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
+      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
       saveName.value = '';
       calcCard.classList.add('open');
     } else {
@@ -1881,7 +1740,7 @@
         saveCustomList(updated);
       }
       editingId = null;
-      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
+      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
       saveName.value = '';
       toast.textContent = `'${name}' 수정했어요!`;
     } else {
@@ -2094,7 +1953,7 @@
     return localStorage.getItem('active_list_id') || 'default';
   }
   function renderVaults() {
-    if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
+    if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
     const meta = getVaultMeta();
     const curId = getActiveVaultId();
     const curObj = meta.find(x => x.id === curId) || meta[0];
@@ -2120,11 +1979,11 @@
           localStorage.removeItem('list_data:' + v.id);
           if (getActiveVaultId() === v.id) localStorage.setItem('active_list_id', 'default');
           editingId = null;
-      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
+      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
           calcCard.classList.remove('open');
         
 
-  syncPersonVaultSelect(getActiveVaultId());
+  syncPersonVaultSelect(null);
   renderVaults();
           render();
         });
@@ -2133,7 +1992,7 @@
       row.addEventListener('click', () => {
         localStorage.setItem('active_list_id', v.id);
         editingId = null;
-      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(getActiveVaultId());
+      if (typeof syncPersonVaultSelect === 'function') syncPersonVaultSelect(null);
         calcCard.classList.remove('open');
         renderVaults();
         render();
@@ -2143,73 +2002,57 @@
     });
   }
 
-  const personVaultSelect = document.getElementById('personVaultSelect');
+  const personVaultChips = document.getElementById('personVaultChips');
   const personVaultRow = document.getElementById('personVaultRow');
-  function syncPersonVaultSelect(selectedVid) {
-    if (!personVaultSelect) return;
-    const metas = getVaultMeta();
-    personVaultRow.style.display = metas.length > 1 ? 'flex' : 'none';
-    personVaultSelect.innerHTML = '';
-    metas.forEach(vm => {
-      const opt = document.createElement('option');
-      opt.value = vm.id;
-      opt.textContent = vm.id === 'default' ? '전체 목록 (미분류)' : vm.name;
-      personVaultSelect.appendChild(opt);
-    });
-    personVaultSelect.value = selectedVid || getActiveVaultId() || 'default';
+  const vaultMoveToast = document.getElementById('vaultMoveToast');
+  let pendingNewVaults = [];
+  let vaultToastTimer = null;
+  function showVaultMoveToast(msg) {
+    if (!vaultMoveToast) return;
+    vaultMoveToast.textContent = msg;
+    vaultMoveToast.classList.add('show');
+    if (vaultToastTimer) clearTimeout(vaultToastTimer);
+    vaultToastTimer = setTimeout(() => { vaultMoveToast.classList.remove('show'); }, 2200);
   }
-  if (personVaultSelect) {
-    personVaultSelect.addEventListener('change', () => {
-      if (!editingId) return;
-      const toVid = personVaultSelect.value;
-      let item = null;
-      let fromVid = 'default';
-      if (editingId.startsWith('person:')) {
-        try {
-          const raw = JSON.parse(localStorage.getItem(editingId));
-          if (raw) { item = { id: editingId, ...raw }; }
-        } catch (_) {}
-      } else {
-        for (const vm of getVaultMeta()) {
-          if (vm.id === 'default') continue;
-          try {
-            const arr = JSON.parse(localStorage.getItem('list_data:' + vm.id) || '[]');
-            const found = arr.find(x => x.id === editingId);
-            if (found) { item = found; fromVid = vm.id; break; }
-          } catch (_) {}
+  function syncPersonVaultSelect(selectedVaults) {
+    if (!personVaultChips || !personVaultRow) return;
+    const metas = getVaultMeta().filter(v => v.id !== 'default');
+    personVaultRow.style.display = metas.length > 0 ? 'flex' : 'none';
+    if (!Array.isArray(selectedVaults)) {
+      const av = getActiveVaultId();
+      selectedVaults = (av && av !== 'default') ? [av] : [];
+    }
+    if (!editingId) pendingNewVaults = [...selectedVaults];
+    personVaultChips.innerHTML = '';
+    metas.forEach(vm => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isOn = selectedVaults.includes(vm.id);
+      btn.className = 'vault-chip' + (isOn ? ' active' : '');
+      btn.textContent = (isOn ? '✓ ' : '') + vm.name;
+      btn.addEventListener('click', () => {
+        if (!editingId) {
+          if (pendingNewVaults.includes(vm.id)) pendingNewVaults = pendingNewVaults.filter(x => x !== vm.id);
+          else pendingNewVaults.push(vm.id);
+          syncPersonVaultSelect(pendingNewVaults);
+          return;
         }
-      }
-      if (!item || fromVid === toVid) return;
-      // Remove from source
-      if (fromVid === 'default') {
-        localStorage.removeItem(editingId);
-      } else {
         try {
-          const arr = JSON.parse(localStorage.getItem('list_data:' + fromVid) || '[]');
-          localStorage.setItem('list_data:' + fromVid, JSON.stringify(arr.filter(x => x.id !== editingId)));
+          const raw = JSON.parse(localStorage.getItem(editingId) || '{}');
+          const cur = Array.isArray(raw.vaults) ? raw.vaults : [];
+          const added = !cur.includes(vm.id);
+          const next = added ? [...cur, vm.id] : cur.filter(x => x !== vm.id);
+          localStorage.setItem(editingId, JSON.stringify({ ...raw, vaults: next }));
+          syncPersonVaultSelect(next);
+          showVaultMoveToast(added ? `📁 '${vm.name}' 보관함에 넣었어요!` : `📁 '${vm.name}' 보관함에서 뺐어요!`);
+          render();
         } catch (_) {}
-      }
-      // Add to target
-      if (toVid === 'default') {
-        const newId = 'person:' + Date.now();
-        localStorage.setItem(newId, JSON.stringify({ name: item.name, birth: item.birth, order: item.order ?? Date.now(), pinned: !!item.pinned }));
-        editingId = newId;
-      } else {
-        let arr = [];
-        try { arr = JSON.parse(localStorage.getItem('list_data:' + toVid) || '[]'); } catch (_) {}
-        const newId = 'p_' + Date.now();
-        arr.push({ id: newId, name: item.name, birth: item.birth, order: arr.length, pinned: !!item.pinned });
-        localStorage.setItem('list_data:' + toVid, JSON.stringify(arr));
-        editingId = newId;
-      }
-      const targetMeta = getVaultMeta().find(v => v.id === toVid);
-      toast.textContent = `📁 '${targetMeta ? targetMeta.name : '보관함'}'(으)로 옮겼어요!`;
-      setTimeout(() => { toast.textContent = ''; }, 2000);
-      render();
+      });
+      personVaultChips.appendChild(btn);
     });
   }
 
-  syncPersonVaultSelect(getActiveVaultId());
+  syncPersonVaultSelect(null);
   addVaultBtn.addEventListener('click', () => {
     const name = newVaultName.value.trim();
     if (!name) return;
