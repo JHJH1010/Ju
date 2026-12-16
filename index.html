@@ -235,7 +235,7 @@
   }
   .age-line {
     display: grid;
-    grid-template-columns: 46px 66px;
+    grid-template-columns: 54px 68px;
     align-items: baseline;
     gap: 2px;
     font-size: 13.5px;
@@ -847,6 +847,77 @@
     font-size: 12.5px;
     text-align: center;
   }
+  .lunar-seg {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface-sub);
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .lunar-seg button {
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .lunar-seg button.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  .search-wrap {
+    position: relative;
+    margin-bottom: 8px;
+  }
+  .search-wrap input {
+    width: 100%;
+    height: 34px;
+    padding: 0 30px 0 11px;
+    font-size: 13px;
+    text-align: left;
+    border-radius: 10px;
+  }
+  .search-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+    display: none;
+    padding: 2px 6px;
+  }
+  .bday-alert {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .bday-alert.open { display: flex; }
+  .bday-alert-close {
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
 </style>
 </head>
 <body>
@@ -889,11 +960,13 @@
     </div>
   </header>
 
-  <div class="ref-drawer" id="refDrawer">
-    <label for="refInput">기준 날짜</label>
-    <input type="date" id="refInput" style="width:auto;" min="1900-01-01" max="2099-12-31">
-    <button type="button" class="btn btn-sm" id="refTodayBtn">오늘</button>
-    <button type="button" class="btn btn-sm" id="refNextBtn">내년 1/1</button>
+  <div class="ref-drawer" id="refDrawer" style="flex-wrap:nowrap;gap:5px;padding:7px 10px;">
+    <input type="hidden" id="refInput">
+    <input type="tel" id="refY" maxlength="4" inputmode="numeric" placeholder="연도" style="width:56px;height:30px;padding:0 4px;font-size:13px;">
+    <input type="tel" id="refM" maxlength="2" inputmode="numeric" placeholder="월" style="width:36px;height:30px;padding:0 4px;font-size:13px;">
+    <input type="tel" id="refD" maxlength="2" inputmode="numeric" placeholder="일" style="width:36px;height:30px;padding:0 4px;font-size:13px;">
+    <button type="button" class="btn btn-sm" id="refTodayBtn" style="white-space:nowrap;">오늘</button>
+    <button type="button" class="btn btn-sm" id="refNextBtn" style="white-space:nowrap;">내년 1/1</button>
   </div>
 
   <!-- 1. Saved Birthday List (Top) -->
@@ -912,6 +985,14 @@
       <button type="button" class="sort-chip" data-sort="year">태어난 연도순</button>
       <button type="button" class="sort-chip" data-sort="bday">생일 날짜순</button>
     </div>
+    <div class="bday-alert" id="bdayAlertBanner">
+      <span id="bdayAlertText"></span>
+      <button type="button" class="bday-alert-close" id="bdayAlertClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="이름 검색">
+      <button type="button" class="search-clear" id="searchClearBtn" aria-label="검색 지우기">✕</button>
+    </div>
     <div class="people" id="peopleList"></div>
   </section>
 
@@ -919,7 +1000,11 @@
   <section class="calc-card" id="calcCard">
     <div class="calc-head">
       <span class="calc-title" id="calcTitle">🧮 나이 계산기</span>
-      <div><button type="button" class="pin-btn" id="pinToggleBtn" style="display:none;">📌 상단 고정</button><button type="button" class="close-btn" id="calcCloseBtn">닫기</button></div>
+      <div><div class="lunar-seg" id="lunarSeg">
+  <button type="button" class="active" id="solarBtn">양력</button>
+  <button type="button" id="lunarBtn">음력</button>
+</div>
+<button type="button" class="pin-btn" id="pinToggleBtn" style="display:none;">📌 상단 고정</button><button type="button" class="close-btn" id="calcCloseBtn">닫기</button></div>
     </div>
 
     <div class="save-row" style="margin-top:0;margin-bottom:10px;">
@@ -992,6 +1077,22 @@
   </div>
 
   <div class="drawer-item">
+    <button type="button" class="drawer-trigger" data-panel="panelBackup">
+      <span>백업 · 복원</span>
+      <span style="color:var(--text-muted);font-size:12px;">▾</span>
+    </button>
+    <div class="drawer-panel" id="panelBackup">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">저장된 생일 목록과 보관함을 파일로 저장하거나 다시 불러올 수 있어요.</div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn btn-primary" id="exportBackupBtn" style="flex:1;padding:8px 10px;font-size:12.5px;">백업 저장</button>
+        <button type="button" class="btn btn-ghost" id="importBackupBtn" style="flex:1;padding:8px 10px;font-size:12.5px;">불러오기</button>
+      </div>
+      <input type="file" id="importBackupFile" accept=".json,application/json" style="display:none;">
+      <div id="backupMsg" style="font-size:12px;color:var(--teal);font-weight:600;margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <div class="drawer-item">
     <button type="button" class="drawer-trigger" data-panel="panelTheme">
       <span>테마</span>
       <span style="color:var(--text-muted);font-size:12px;">▾</span>
@@ -1058,6 +1159,46 @@
 (function() {
   const _sp = document.getElementById('splashScreen');
   if (_sp) setTimeout(() => _sp.classList.add('hide'), 800);
+  const _lunarFmt = new Intl.DateTimeFormat('en-u-ca-chinese', { year: 'numeric', month: 'numeric', day: 'numeric' });
+  function getLunarParts(date) {
+    const parts = _lunarFmt.formatToParts(date);
+    let y = 0, m = 0, d = 0, isLeap = false;
+    for (const p of parts) {
+      if (p.type === 'relatedYear' || p.type === 'year') y = parseInt(p.value, 10) || y;
+      if (p.type === 'month') {
+        const raw = p.value;
+        isLeap = raw.includes('bis');
+        m = parseInt(raw, 10) || m;
+      }
+      if (p.type === 'day') d = parseInt(p.value, 10) || d;
+    }
+    return { y, m, d, isLeap };
+  }
+  function lunarToSolar(ly, lm, ld) {
+    if (!ly || !lm || !ld) return null;
+    let dt = new Date(ly, lm - 1, ld);
+    for (let i = 0; i < 65; i++) {
+      const lp = getLunarParts(dt);
+      if (lp.y === ly && lp.m === lm && lp.d === ld && !lp.isLeap) return dt;
+      dt = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1);
+    }
+    dt = new Date(ly, lm - 1, ld);
+    for (let i = 0; i < 65; i++) {
+      const lp = getLunarParts(dt);
+      if (lp.y === ly && lp.m === lm && lp.d === ld) return dt;
+      dt = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1);
+    }
+    return null;
+  }
+  function nextLunarOccurrence(lm, ld, refDate) {
+    const ry = refDate.getFullYear();
+    const rMid = new Date(ry, refDate.getMonth(), refDate.getDate());
+    for (const candY of [ry - 1, ry, ry + 1]) {
+      const s = lunarToSolar(candY, lm, ld);
+      if (s && s >= rMid) return s;
+    }
+    return null;
+  }
   const ZODIAC = ['원숭이띠','닭띠','개띠','돼지띠','쥐띠','소띠','호랑이띠','토끼띠','용띠','뱀띠','말띠','양띠'];
   const yInput = document.getElementById('yInput');
   const mInput = document.getElementById('mInput');
@@ -1082,6 +1223,7 @@
   let pendingDeletes = new Set();
   let editingId = null;
   let editingPinned = false;
+  let isLunarMode = false;
   let reorderMode = false;
   let deleteMode = false;
   let sortMode = localStorage.getItem('sort_mode') || 'custom';
@@ -1115,23 +1257,36 @@
     return { y, m, d };
   }
 
-  function calcPartial(p, r) {
-    const ry = r.getFullYear(), rm = r.getMonth() + 1, rd = r.getDate();
-    let manText = '-', manSub = '법적 나이', korText = '-', yrText = '-', dday = null;
+  function calcPartial(p, ref) {
+    const ry = ref.getFullYear();
+    const rm = ref.getMonth() + 1;
+    const rd = ref.getDate();
 
+    let sm = p.m, sd = p.d;
+    let nextSolar = null;
+    if (p.lunar && p.m !== null && p.d !== null) {
+      if (p.y !== null) {
+        const sBirth = lunarToSolar(p.y, p.m, p.d);
+        if (sBirth) { sm = sBirth.getMonth() + 1; sd = sBirth.getDate(); }
+      }
+      nextSolar = nextLunarOccurrence(p.m, p.d, ref);
+    }
+
+    let korText = '-', yrText = '-', manText = '-', manSub = '법적 나이', dday = null;
     if (p.y !== null) {
+      const kor = ry - p.y + 1;
       const yr = ry - p.y;
-      if (yr < 0) return { future: true };
-      yrText = `${yr}`;
-      korText = `${yr + 1}`;
-      if (p.m !== null && p.d !== null) {
-        const passed = rm > p.m || (rm === p.m && rd >= p.d);
-        manText = `${passed ? yr : yr - 1}`;
-        manSub = passed ? '생일 지남' : '생일 전';
-      } else if (p.m !== null) {
-        if (rm > p.m) { manText = `${yr}`; manSub = '생일 지남'; }
-        else if (rm < p.m) { manText = `${yr - 1}`; manSub = '생일 전'; }
-        else { manText = `${yr - 1}~${yr}`; manSub = '일 미입력'; }
+      korText = kor >= 1 ? `${kor}` : '-';
+      yrText = yr >= 0 ? `${yr}` : '-';
+      if (sm !== null && sd !== null) {
+        let man = yr;
+        if (rm < sm || (rm === sm && rd < sd)) man -= 1;
+        manText = man >= 0 ? `${man}` : '-';
+        manSub = (rm > sm || (rm === sm && rd >= sd)) ? '생일 지남' : '생일 전';
+      } else if (sm !== null) {
+        if (rm > sm) { manText = `${yr}`; manSub = '생일 지남'; }
+        else if (rm < sm) { manText = `${yr - 1}`; manSub = '생일 전'; }
+        else { manText = `${yr - 1}~${yr}`; manSub = '생일 전·후'; }
       } else {
         manText = `${yr - 1}~${yr}`;
         manSub = '생일 전·후';
@@ -1139,51 +1294,63 @@
     }
 
     if (p.m !== null && p.d !== null) {
-      let next = new Date(ry, p.m - 1, p.d);
-      if (p.m === 2 && p.d === 29 && next.getMonth() !== 1) next = new Date(ry, 2, 1);
       const rMid = new Date(ry, rm - 1, rd);
-      if (next < rMid) {
-        next = new Date(ry + 1, p.m - 1, p.d);
-        if (p.m === 2 && p.d === 29 && next.getMonth() !== 1) next = new Date(ry + 1, 2, 1);
+      let next = nextSolar;
+      if (!next) {
+        next = new Date(ry, p.m - 1, p.d);
+        if (p.m === 2 && p.d === 29 && next.getMonth() !== 1) next = new Date(ry, 2, 1);
+        if (next < rMid) {
+          next = new Date(ry + 1, p.m - 1, p.d);
+          if (p.m === 2 && p.d === 29 && next.getMonth() !== 1) next = new Date(ry + 1, 2, 1);
+        }
       }
       dday = Math.round((next - rMid) / 86400000);
       if (dday === 0 && p.y !== null) manSub = '🎉 오늘 생일';
     }
-    return { manText, manSub, korText, yrText, dday };
+    return { manText, manSub, korText, yrText, dday, nextSolar };
   }
 
   function encodeBirth(p) {
-    if (p.y !== null && p.m !== null && p.d !== null) return `${p.y}-${pad(p.m)}-${pad(p.d)}`;
-    if (p.y !== null && p.m !== null) return `${p.y}-${pad(p.m)}`;
-    if (p.y !== null) return `${p.y}`;
-    if (p.m !== null && p.d !== null) return `--${pad(p.m)}-${pad(p.d)}`;
+    const pre = (p.lunar || isLunarMode) ? 'L:' : '';
+    if (p.y !== null && p.m !== null && p.d !== null) return `${pre}${p.y}-${pad(p.m)}-${pad(p.d)}`;
+    if (p.y !== null && p.m !== null) return `${pre}${p.y}-${pad(p.m)}`;
+    if (p.y !== null) return `${pre}${p.y}`;
+    if (p.m !== null && p.d !== null) return `${pre}--${pad(p.m)}-${pad(p.d)}`;
     return null;
   }
 
   function decodeBirth(str) {
-    if (!str) return { y: null, m: null, d: null };
+    if (!str) return { y: null, m: null, d: null, lunar: false };
+    let lunar = false;
+    if (str.startsWith('L:')) { lunar = true; str = str.slice(2); }
     if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
       const [y, m, d] = str.split('-').map(Number);
-      return { y, m, d };
+      return { y, m, d, lunar };
     }
     if (/^\d{4}-\d{2}$/.test(str)) {
       const [y, m] = str.split('-').map(Number);
-      return { y, m, d: null };
+      return { y, m, d: null, lunar };
     }
-    if (/^\d{4}$/.test(str)) return { y: Number(str), m: null, d: null };
+    if (/^\d{4}$/.test(str)) return { y: Number(str), m: null, d: null, lunar };
     if (/^--\d{2}-\d{2}$/.test(str)) {
       const [, m, d] = str.slice(2).split('-').map(Number);
-      return { y: null, m, d };
+      return { y: null, m, d, lunar };
     }
-    return { y: null, m: null, d: null };
+    return { y: null, m: null, d: null, lunar };
   }
 
-  function formatBirthParts(str) {
+  function formatBirthParts(str, refDate) {
     const p = decodeBirth(str);
-    if (p.y && p.m && p.d) return { date: `${p.y}.${pad(p.m)}.${pad(p.d)}`, zodiac: ZODIAC[p.y % 12] };
-    if (p.y && p.m) return { date: `${p.y}년 ${p.m}월`, zodiac: ZODIAC[p.y % 12] };
-    if (p.y) return { date: `${p.y}년생`, zodiac: ZODIAC[p.y % 12] };
-    if (p.m && p.d) return { date: `${p.m}월 ${p.d}일`, zodiac: '연도 미상' };
+    const lTag = p.lunar ? '음력 ' : '';
+    let extra = '';
+    if (p.lunar && p.m && p.d && refDate) {
+      const ns = nextLunarOccurrence(p.m, p.d, refDate);
+      if (ns) extra = ` · 양력 ${ns.getMonth() + 1}.${ns.getDate()}`;
+    }
+    if (p.y && p.m && p.d) return { date: `${lTag}${p.y}.${pad(p.m)}.${pad(p.d)}`, zodiac: ZODIAC[p.y % 12] + extra };
+    if (p.y && p.m) return { date: `${lTag}${p.y}년 ${p.m}월`, zodiac: ZODIAC[p.y % 12] };
+    if (p.y) return { date: `${lTag}${p.y}년생`, zodiac: ZODIAC[p.y % 12] };
+    if (p.m && p.d) return { date: `${lTag}${p.m}월 ${p.d}일`, zodiac: '연도 미상' + extra };
     return { date: str, zodiac: '' };
   }
 
@@ -1260,7 +1427,20 @@
   }
 
   function movePerson(index, delta) {
-    const list = getPeopleList();
+    const allList = getPeopleList();
+    if (!bdayAlertDismissed) {
+      const soon = allList
+        .map(it => ({ name: it.name, dday: calcPartial(decodeBirth(it.birth), r).dday }))
+        .filter(x => x.dday !== null && x.dday <= 7)
+        .sort((a, b) => a.dday - b.dday);
+      if (soon.length) {
+        bdayAlertText.textContent = soon.map(x => x.dday === 0 ? `🎂 오늘 생일: ${x.name}` : `🔔 ${x.name} (D-${x.dday})`).join(' · ');
+        bdayAlertBanner.classList.add('open');
+      } else {
+        bdayAlertBanner.classList.remove('open');
+      }
+    }
+    const list = searchQuery ? allList.filter(it => it.name.toLowerCase().includes(searchQuery)) : allList;
     const target = index + delta;
     if (index < 0 || target < 0 || target >= list.length) return;
     if (list[index].pinned !== list[target].pinned) return;
@@ -1271,7 +1451,96 @@
       const payload = { name: item.name, birth: item.birth, order: idx };
       localStorage.setItem(item.id, JSON.stringify(payload));
     });
+    const solarBtn = document.getElementById('solarBtn');
+  const lunarBtn = document.getElementById('lunarBtn');
+  function syncLunarButtons() {
+    solarBtn.classList.toggle('active', !isLunarMode);
+    lunarBtn.classList.toggle('active', isLunarMode);
+  }
+  solarBtn.addEventListener('click', () => {
+    isLunarMode = false;
+    syncLunarButtons();
+    if (editingId) { autoSaveEditing(); render(); }
+    else renderCalc();
+  });
+  lunarBtn.addEventListener('click', () => {
+    isLunarMode = true;
+    syncLunarButtons();
+    if (editingId) { autoSaveEditing(); render(); }
+    else renderCalc();
+  });
+
+  const searchInput = document.getElementById('searchInput');
+  const searchClearBtn = document.getElementById('searchClearBtn');
+  let searchQuery = '';
+  let bdayAlertDismissed = false;
+  const bdayAlertBanner = document.getElementById('bdayAlertBanner');
+  const bdayAlertText = document.getElementById('bdayAlertText');
+  document.getElementById('bdayAlertClose').addEventListener('click', () => {
+    bdayAlertDismissed = true;
+    bdayAlertBanner.classList.remove('open');
+  });
+  searchInput.addEventListener('input', () => {
+    searchQuery = searchInput.value.trim().toLowerCase();
+    searchClearBtn.style.display = searchQuery ? 'block' : 'none';
     render();
+  });
+  searchClearBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    searchQuery = '';
+    searchClearBtn.style.display = 'none';
+    render();
+  });
+
+  const exportBackupBtn = document.getElementById('exportBackupBtn');
+  const importBackupBtn = document.getElementById('importBackupBtn');
+  const importBackupFile = document.getElementById('importBackupFile');
+  const backupMsg = document.getElementById('backupMsg');
+  exportBackupBtn.addEventListener('click', () => {
+    const dump = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('person:') || k.startsWith('list_') || k === 'active_list_id' || k === 'bg_theme' || k === 'accent_theme')) {
+        dump[k] = localStorage.getItem(k);
+      }
+    }
+    const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `오늘의나이-백업-${todayStr}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    backupMsg.textContent = '백업 파일을 저장했어요!';
+  });
+  importBackupBtn.addEventListener('click', () => importBackupFile.click());
+  importBackupFile.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || '{}'));
+        if (!data || typeof data !== 'object') throw new Error('invalid');
+        for (const [k, v] of Object.entries(data)) {
+          if (typeof v === 'string' && (k.startsWith('person:') || k.startsWith('list_') || k === 'active_list_id' || k === 'bg_theme' || k === 'accent_theme')) {
+            localStorage.setItem(k, v);
+          }
+        }
+        renderVaults();
+        render();
+        backupMsg.textContent = '백업 복원 완료!';
+      } catch (_) {
+        backupMsg.textContent = '올바른 백업 파일이 아니에요.';
+      }
+      importBackupFile.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  render();
   }
 
   function esc(s) {
@@ -1360,7 +1629,7 @@
     const activeInCalc = activeEl && calcCard.contains(activeEl) ? activeEl : null;
     const selStart = activeInCalc && typeof activeInCalc.selectionStart === 'number' ? activeInCalc.selectionStart : null;
     const r = parseRef(refInput.value);
-    refToggle.textContent = (refInput.value === todayStr ? '오늘 ▾' : `${refInput.value.slice(2).replace(/-/g, ".")} ▾`);
+    refToggle.textContent = (refInput.value === todayStr ? '오늘 ▾' : `${refInput.value.replace(/-/g, ".")} ▾`);
     calcTitle.textContent = editingId ? '✏️ 정보 수정' : '🧮 나이 계산기';
     pinToggleBtn.style.display = editingId ? 'inline-block' : 'none';
     pinToggleBtn.classList.toggle('active', editingPinned);
@@ -1395,7 +1664,8 @@
       document.getElementById('yrAge').textContent = '-';
       document.getElementById('summaryLine').textContent = '출생연도(4자리)나 월·일을 입력해 주세요.';
     } else if (r) {
-      const res = calcPartial(p, r);
+      p.lunar = isLunarMode;
+    const res = calcPartial(p, r);
       if (res.future) {
         document.getElementById('manAge').textContent = '-';
         document.getElementById('korAge').textContent = '-';
@@ -1441,7 +1711,7 @@
         }
       }
 
-      const bp = formatBirthParts(item.birth);
+      const bp = formatBirthParts(item.birth, r);
       row.innerHTML = `
         <div class="p-left">
           <div class="p-name-line">
@@ -1617,8 +1887,8 @@
   });
 
   refToggle.addEventListener('click', () => refDrawer.classList.toggle('open'));
-  document.getElementById('refTodayBtn').addEventListener('click', () => { refInput.value = todayStr; render(); });
-  document.getElementById('refNextBtn').addEventListener('click', () => { refInput.value = `${now.getFullYear() + 1}-01-01`; render(); });
+  document.getElementById('refTodayBtn').addEventListener('click', () => { setRefFields(todayStr); render(); });
+  document.getElementById('refNextBtn').addEventListener('click', () => { setRefFields(`${now.getFullYear() + 1}-01-01`); render(); });
   refInput.addEventListener('change', render);
 
   saveBtn.addEventListener('click', () => {
@@ -1665,7 +1935,33 @@
     render();
   });
 
-  refInput.value = todayStr;
+  const refY = document.getElementById('refY');
+  const refM = document.getElementById('refM');
+  const refD = document.getElementById('refD');
+  function setRefFields(str) {
+    refInput.value = str;
+    const [yy, mm, dd] = str.split('-');
+    refY.value = yy || '';
+    refM.value = mm ? String(Number(mm)) : '';
+    refD.value = dd ? String(Number(dd)) : '';
+  }
+  function onRefNumericInput() {
+    refY.value = refY.value.replace(/\D/g, '').slice(0, 4);
+    refM.value = refM.value.replace(/\D/g, '').slice(0, 2);
+    refD.value = refD.value.replace(/\D/g, '').slice(0, 2);
+    const y = parseInt(refY.value, 10);
+    const m = parseInt(refM.value, 10);
+    const d = parseInt(refD.value, 10);
+    if (refY.value.length === 4 && y >= 1900 && y <= 2099 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      const cand = `${y}-${pad(m)}-${pad(d)}`;
+      if (parseRef(cand)) {
+        refInput.value = cand;
+        render();
+      }
+    }
+  }
+  [refY, refM, refD].forEach(el => el.addEventListener('input', onRefNumericInput));
+  setRefFields(todayStr);
   const menuBtn = document.getElementById('menuBtn');
   const sideDrawer = document.getElementById('sideDrawer');
   const drawerBackdrop = document.getElementById('drawerBackdrop');
